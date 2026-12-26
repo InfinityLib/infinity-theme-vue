@@ -39,6 +39,19 @@ export default withVueTs(
     },
   },
   {
+    // Combobox and multi-select keep keyboard handling on the input or
+    // trigger with aria-activedescendant; options and the multi-select box
+    // stay non-tabbable by design, and click is a pointer convenience. The
+    // dropzone keeps its control on the label with the hidden file input and
+    // adds drag handlers on the zone.
+    files: ['src/ItCombobox.vue', 'src/ItMultiSelect.vue', 'src/ItFileDropzone.vue'],
+    rules: {
+      'vuejs-accessibility/click-events-have-key-events': 'off',
+      'vuejs-accessibility/interactive-supports-focus': 'off',
+      'vuejs-accessibility/no-static-element-interactions': 'off',
+    },
+  },
+  {
     files: ['src/**/*.spec.ts', '*.config.ts', 'eslint.config.js'],
     languageOptions: {
       globals: {
