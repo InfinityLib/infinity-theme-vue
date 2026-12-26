@@ -233,27 +233,31 @@ function onBackspace(event: KeyboardEvent) {
   model.value = model.value.slice(0, -1)
 }
 
+function handleListControlKey(event: KeyboardEvent) {
+  if (open.value && (event.key === 'Home' || event.key === 'End')) {
+    event.preventDefault()
+    activeIndex.value =
+      event.key === 'Home'
+        ? firstEnabledIndex(enabledIndices.value)
+        : lastEnabledIndex(enabledIndices.value)
+    return true
+  }
+  if (event.key === 'Escape' && open.value) {
+    event.preventDefault()
+    closeList()
+    return true
+  }
+  return false
+}
+
 function onKeydown(event: KeyboardEvent) {
   if (props.disabled) return
-  if (event.key.length > 1 || event.ctrlKey || event.metaKey || event.altKey) {
-    resetTypeahead()
-  }
+  const plainKey = !event.ctrlKey && !event.metaKey && !event.altKey
+  if (event.key.length > 1 || !plainKey) resetTypeahead()
 
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
     stepActive(event.key === 'ArrowDown' ? 1 : -1)
-    return
-  }
-
-  if (event.key === 'Home' && open.value) {
-    event.preventDefault()
-    activeIndex.value = firstEnabledIndex(enabledIndices.value)
-    return
-  }
-
-  if (event.key === 'End' && open.value) {
-    event.preventDefault()
-    activeIndex.value = lastEnabledIndex(enabledIndices.value)
     return
   }
 
@@ -268,16 +272,11 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
 
-  if (event.key === 'Escape') {
-    if (!open.value) return
-    event.preventDefault()
-    closeList()
-    return
-  }
+  if (handleListControlKey(event)) return
 
   if (event.key === 'Tab' && open.value) closeList()
 
-  if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+  if (event.key.length === 1 && plainKey) {
     handleTypeahead(event.key)
   }
 }
