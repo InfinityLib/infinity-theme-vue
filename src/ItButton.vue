@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<Props>(), {
   type: 'button',
 })
 
-defineEmits<{ click: [event: MouseEvent] }>()
+const emit = defineEmits<{ click: [event: MouseEvent] }>()
 
 const classes = computed(() => [
   'it-btn',
@@ -30,15 +30,25 @@ const classes = computed(() => [
   `it-btn-${props.size}`,
   { 'it-btn-block': props.block },
 ])
+
+function onClick(event: MouseEvent) {
+  if (props.disabled || props.loading) {
+    event.preventDefault()
+    event.stopPropagation()
+    return
+  }
+  emit('click', event)
+}
 </script>
 
 <template>
   <button
     :type="type"
     :class="classes"
-    :disabled="disabled || loading"
+    :disabled="disabled"
+    :aria-disabled="loading || undefined"
     :aria-busy="loading || undefined"
-    @click="$emit('click', $event)"
+    @click="onClick"
   >
     <slot />
   </button>

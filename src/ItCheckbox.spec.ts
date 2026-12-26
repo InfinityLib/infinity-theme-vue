@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 
+import { expectSlottedLabel } from '../tests/helpers'
+
 import ItCheckbox from './ItCheckbox.vue'
 
 type CheckboxProps = {
@@ -8,6 +10,10 @@ type CheckboxProps = {
   label?: string
   disabled?: boolean
   modelValue?: boolean
+  name?: string
+  required?: boolean
+  invalid?: boolean
+  describedby?: string
 }
 
 function mountCheckbox(props: CheckboxProps = {}) {
@@ -80,11 +86,82 @@ describe('ItCheckbox', () => {
     expect(withoutLabel.get('label').find('span').exists()).toBe(false)
   })
 
+  test('renders default slot content in place of the label prop', () => {
+    const wrapper = mount(ItCheckbox, {
+      props: { label: 'Fallback label' },
+      slots: {
+        default: '<strong>Accept</strong> <em>the terms</em>',
+      },
+    })
+
+    expectSlottedLabel(wrapper, 'Accept', 'the terms')
+  })
+
+  test('keeps the label prop as fallback when no default slot is provided', () => {
+    const wrapper = mountCheckbox({ label: 'Accept the terms' })
+
+    const span = wrapper.get('label').find('span')
+    expect(span.exists()).toBe(true)
+    expect(span.text()).toBe('Accept the terms')
+  })
+
+  test('renders the label span when default slot is provided without a label prop', () => {
+    const wrapper = mount(ItCheckbox, {
+      slots: { default: 'Slot label' },
+    })
+
+    const span = wrapper.get('label').find('span')
+    expect(span.exists()).toBe(true)
+    expect(span.text()).toBe('Slot label')
+  })
+
+  test('renders no label span when neither label prop nor default slot is provided', () => {
+    const wrapper = mountCheckbox()
+
+    expect(wrapper.get('label').find('span').exists()).toBe(false)
+  })
+
   test('disabled passes through to the input', () => {
     const enabled = mountCheckbox()
     const disabled = mountCheckbox({ disabled: true })
 
     expect(enabled.get('input').attributes('disabled')).toBeUndefined()
     expect(disabled.get('input').attributes('disabled')).toBeDefined()
+  })
+
+  test('forwards the name attribute when provided and omits it otherwise', () => {
+    const named = mountCheckbox({ name: 'terms' })
+    const unnamed = mountCheckbox()
+
+    expect(named.get('input').attributes('name')).toBe('terms')
+    expect(unnamed.get('input').attributes('name')).toBeUndefined()
+  })
+
+  test('sets required only when true', () => {
+    const byDefault = mountCheckbox()
+    const explicitFalse = mountCheckbox({ required: false })
+    const required = mountCheckbox({ required: true })
+
+    expect(byDefault.get('input').attributes('required')).toBeUndefined()
+    expect(explicitFalse.get('input').attributes('required')).toBeUndefined()
+    expect(required.get('input').attributes('required')).toBeDefined()
+  })
+
+  test('sets aria-invalid to true only when invalid is true', () => {
+    const byDefault = mountCheckbox()
+    const explicitFalse = mountCheckbox({ invalid: false })
+    const invalid = mountCheckbox({ invalid: true })
+
+    expect(byDefault.get('input').attributes('aria-invalid')).toBeUndefined()
+    expect(explicitFalse.get('input').attributes('aria-invalid')).toBeUndefined()
+    expect(invalid.get('input').attributes('aria-invalid')).toBe('true')
+  })
+
+  test('forwards describedby to aria-describedby when provided and omits it otherwise', () => {
+    const described = mountCheckbox({ describedby: 'terms-help' })
+    const plain = mountCheckbox()
+
+    expect(described.get('input').attributes('aria-describedby')).toBe('terms-help')
+    expect(plain.get('input').attributes('aria-describedby')).toBeUndefined()
   })
 })

@@ -6,10 +6,15 @@ interface Props {
   name: string
   value: string
   label?: string
+  required?: boolean
+  invalid?: boolean
+  describedby?: string
   disabled?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  required: false,
+  invalid: false,
   disabled: false,
 })
 
@@ -27,8 +32,11 @@ const inputId = computed(() => props.id ?? fallbackId)
       :name="name"
       :value="value"
       class="it-radio"
+      :required="required || undefined"
+      :aria-invalid="invalid || undefined"
+      :aria-describedby="describedby"
       :disabled="disabled"
     />
-    <span v-if="label">{{ label }}</span>
+    <span v-if="label || $slots.default"><slot>{{ label }}</slot></span>
   </label>
 </template>

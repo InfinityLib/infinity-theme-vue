@@ -1,6 +1,6 @@
 {
   "name": "@infinitylib/infinity-theme-vue",
-  "version": "0.1.0",
+  "version": "0.23.0",
   "description": "Vue wrappers for the infinity-theme classes: props and v-model mapped to it-* classes, no styles.",
   "license": "MIT",
   "type": "module",
@@ -30,6 +30,8 @@
   "scripts": {
     "build": "vue-tsc -p tsconfig.build.json && vite build",
     "test": "vitest run",
+    "test:architecture": "vitest run src/architecture.spec.ts",
+    "test:mutation": "stryker run",
     "type-check": "vue-tsc -p tsconfig.json --noEmit",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write src/ *.config.ts eslint.config.js",
@@ -40,6 +42,8 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@vitejs/plugin-vue": "6.0.10",
     "@vue/eslint-config-typescript": "14.9.0",
     "@vue/test-utils": "2.5.1",

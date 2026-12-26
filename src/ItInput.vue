@@ -23,6 +23,14 @@ interface Props {
   type?: InputType
   placeholder?: string
   autocomplete?: string
+  readonly?: boolean
+  required?: boolean
+  min?: number | string
+  max?: number | string
+  step?: number | string
+  minlength?: number
+  maxlength?: number
+  pattern?: string
   invalid?: boolean
   disabled?: boolean
   size?: Size
@@ -32,6 +40,8 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   type: 'text',
+  readonly: false,
+  required: false,
   invalid: false,
   disabled: false,
   size: 'md',
@@ -50,15 +60,23 @@ const classes = computed(() => [
 
 <template>
   <input
-    :id="id"
+    :id="props.id"
     v-model="model"
-    :name="name"
-    :type="type"
-    :placeholder="placeholder"
-    :autocomplete="autocomplete"
-    :disabled="disabled"
-    :aria-invalid="invalid || undefined"
-    :aria-describedby="describedby"
+    :name="props.name"
+    :type="props.type"
+    :placeholder="props.placeholder"
+    :autocomplete="props.autocomplete"
+    :readonly="props.readonly || undefined"
+    :required="props.required || undefined"
+    :min="props.min"
+    :max="props.max"
+    :step="props.step"
+    :minlength="props.minlength"
+    :maxlength="props.maxlength"
+    :pattern="props.pattern"
+    :disabled="props.disabled"
+    :aria-invalid="props.invalid || undefined"
+    :aria-describedby="props.describedby"
     :class="classes"
   />
 </template>

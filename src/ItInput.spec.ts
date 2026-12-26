@@ -11,13 +11,53 @@ type InputProps = {
   describedby?: string
   invalid?: boolean
   disabled?: boolean
+  readonly?: boolean
+  required?: boolean
+  min?: number | string
+  max?: number | string
+  step?: number | string
+  minlength?: number
+  maxlength?: number
+  pattern?: string
   size?: 'sm' | 'md' | 'lg'
   variant?: 'primary'
   modelValue?: string | number
 }
 
+const ALL_CONSTRAINTS = {
+  readonly: true,
+  required: true,
+  min: 1,
+  max: 10,
+  step: 2,
+  minlength: 2,
+  maxlength: 8,
+  pattern: '[A-Z]{3}',
+} as const
+
+const EMPTY_CONSTRAINTS = {
+  readonly: false,
+  required: false,
+  min: undefined,
+  max: undefined,
+  step: undefined,
+  minlength: undefined,
+  maxlength: undefined,
+  pattern: undefined,
+} as const
+
 function mountInput(props: InputProps = {}) {
   return mount(ItInput, { props })
+}
+
+function expectConstraintAttributes(
+  wrapper: ReturnType<typeof mountInput>,
+  expected: Record<string, string> | undefined,
+) {
+  const attributes = ['min', 'max', 'step', 'minlength', 'maxlength', 'pattern']
+  for (const attribute of attributes) {
+    expect(wrapper.attributes(attribute)).toBe(expected?.[attribute])
+  }
 }
 
 describe('ItInput', () => {
@@ -109,5 +149,174 @@ describe('ItInput', () => {
     await wrapper.setValue('ab')
 
     expect(wrapper.emitted('update:modelValue')).toEqual([['a'], ['ab']])
+  })
+
+  test('omits readonly, required, min, max, step, minlength, maxlength and pattern by default', () => {
+    const wrapper = mountInput()
+    const withFalseFlags = mountInput({ readonly: false, required: false })
+
+    for (const attribute of ['readonly', 'required', 'min', 'max', 'step', 'minlength', 'maxlength', 'pattern']) {
+      expect(wrapper.attributes(attribute)).toBeUndefined()
+      expect(withFalseFlags.attributes(attribute)).toBeUndefined()
+    }
+  })
+
+  test('readonly and required reflect their boolean props', () => {
+    const enabled = mountInput()
+    const both = mountInput({ readonly: true, required: true })
+    const falseFlags = mountInput({ readonly: false, required: false })
+
+    expect(enabled.attributes('readonly')).toBeUndefined()
+    expect(enabled.attributes('required')).toBeUndefined()
+    expect(falseFlags.attributes('readonly')).toBeUndefined()
+    expect(falseFlags.attributes('required')).toBeUndefined()
+    expect(both.attributes('readonly')).toBeDefined()
+    expect(both.attributes('required')).toBeDefined()
+  })
+
+  test('renders numeric min, max and step as attributes', () => {
+    const wrapper = mountInput({ min: 1, max: 10, step: 2 })
+
+    expect(wrapper.attributes('min')).toBe('1')
+    expect(wrapper.attributes('max')).toBe('10')
+    expect(wrapper.attributes('step')).toBe('2')
+  })
+
+  test('renders zero min and max as "0" instead of omitting them', () => {
+    const wrapper = mountInput({ min: 0, max: 0 })
+
+    expect(wrapper.attributes('min')).toBe('0')
+    expect(wrapper.attributes('max')).toBe('0')
+  })
+
+  test('passes string min, max and step values through', () => {
+    const wrapper = mountInput({ min: '1', max: '10', step: 'any' })
+
+    expect(wrapper.attributes('min')).toBe('1')
+    expect(wrapper.attributes('max')).toBe('10')
+    expect(wrapper.attributes('step')).toBe('any')
+  })
+
+  test('renders minlength, maxlength and pattern attributes', () => {
+    const wrapper = mountInput({
+      minlength: 2,
+      maxlength: 8,
+      pattern: '[A-Z]{3}',
+    })
+
+    expect(wrapper.attributes('minlength')).toBe('2')
+    expect(wrapper.attributes('maxlength')).toBe('8')
+    expect(wrapper.attributes('pattern')).toBe('[A-Z]{3}')
+  })
+
+  test('renders zero minlength and maxlength as "0"', () => {
+    const wrapper = mountInput({ minlength: 0, maxlength: 0 })
+
+    expect(wrapper.attributes('minlength')).toBe('0')
+    expect(wrapper.attributes('maxlength')).toBe('0')
+  })
+
+  test('updates constraint and flag attributes through setProps', async () => {
+    const wrapper = mountInput()
+
+    await wrapper.setProps({ ...ALL_CONSTRAINTS })
+
+    expect(wrapper.attributes('readonly')).toBeDefined()
+    expect(wrapper.attributes('required')).toBeDefined()
+    expectConstraintAttributes(wrapper, {
+      min: '1',
+      max: '10',
+      step: '2',
+      minlength: '2',
+      maxlength: '8',
+      pattern: '[A-Z]{3}',
+    })
+
+    await wrapper.setProps({ ...EMPTY_CONSTRAINTS })
+
+    expect(wrapper.attributes('readonly')).toBeUndefined()
+    expect(wrapper.attributes('required')).toBeUndefined()
+    expect(wrapper.attributes('min')).toBeUndefined()
+    expect(wrapper.attributes('max')).toBeUndefined()
+    expect(wrapper.attributes('step')).toBeUndefined()
+    expect(wrapper.attributes('minlength')).toBeUndefined()
+    expect(wrapper.attributes('maxlength')).toBeUndefined()
+    expect(wrapper.attributes('pattern')).toBeUndefined()
+  })
+
+  test('updates constraint values through setProps', async () => {
+    const wrapper = mountInput({
+      min: 1,
+      max: 10,
+      step: 2,
+      minlength: 2,
+      maxlength: 8,
+      pattern: '[A-Z]{3}',
+    })
+
+    await wrapper.setProps({
+      min: 0,
+      max: 0,
+      step: 'any',
+      minlength: 0,
+      maxlength: 0,
+      pattern: '[0-9]+',
+    })
+
+    expect(wrapper.attributes('min')).toBe('0')
+    expect(wrapper.attributes('max')).toBe('0')
+    expect(wrapper.attributes('step')).toBe('any')
+    expect(wrapper.attributes('minlength')).toBe('0')
+    expect(wrapper.attributes('maxlength')).toBe('0')
+    expect(wrapper.attributes('pattern')).toBe('[0-9]+')
+  })
+
+  test('constraint attributes coexist with existing props and extra classes', () => {
+    const wrapper = mount(ItInput, {
+      props: {
+        placeholder: 'Quantity',
+        disabled: true,
+        size: 'lg',
+        variant: 'primary',
+        invalid: true,
+        readonly: true,
+        required: true,
+        min: 1,
+        max: 10,
+        step: 2,
+        minlength: 1,
+        maxlength: 3,
+        pattern: '[0-9]{3}',
+      },
+      attrs: { type: 'number', class: 'custom-input' },
+    })
+
+    expect(wrapper.attributes('type')).toBe('number')
+    expect(wrapper.attributes('placeholder')).toBe('Quantity')
+    expect(wrapper.attributes('disabled')).toBeDefined()
+    expect(wrapper.classes()).toContain('it-input-lg')
+    expect(wrapper.classes()).toContain('it-input-primary')
+    expect(wrapper.classes()).toContain('it-input-invalid')
+    expect(wrapper.attributes('aria-invalid')).toBe('true')
+    expect(wrapper.classes()).toContain('custom-input')
+    expect(wrapper.attributes('readonly')).toBeDefined()
+    expect(wrapper.attributes('required')).toBeDefined()
+    expectConstraintAttributes(wrapper, {
+      min: '1',
+      max: '10',
+      step: '2',
+      minlength: '1',
+      maxlength: '3',
+      pattern: '[0-9]{3}',
+    })
+  })
+
+  test('changing constraint and flag props alone does not emit update:modelValue', async () => {
+    const wrapper = mountInput()
+
+    await wrapper.setProps({ ...ALL_CONSTRAINTS })
+    await wrapper.setProps({ ...EMPTY_CONSTRAINTS })
+
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 })
