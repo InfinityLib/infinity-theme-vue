@@ -1,6 +1,6 @@
 {
   "name": "@infinitylib/infinity-theme-vue",
-  "version": "0.1.0",
+  "version": "0.23.0",
   "description": "Vue wrappers for the infinity-theme classes: props and v-model mapped to it-* classes, no styles.",
   "license": "MIT",
   "type": "module",
