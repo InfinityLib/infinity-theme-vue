@@ -168,7 +168,7 @@ function cellId(index: number) {
 </script>
 
 <template>
-  <div class="it-pin-input" role="group" :aria-label="props.label">
+  <fieldset class="it-pin-input it-fieldset-plain" :aria-label="props.label">
     <input
       v-for="(char, index) in cells"
       :id="cellId(index)"
@@ -190,5 +190,5 @@ function cellId(index: number) {
       @focus="onFocus($event)"
     />
     <input v-if="props.name" type="hidden" :name="props.name" :value="model" :disabled="props.disabled" />
-  </div>
+  </fieldset>
 </template>

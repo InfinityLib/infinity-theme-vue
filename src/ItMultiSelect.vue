@@ -38,6 +38,10 @@ const props = withDefaults(defineProps<Props>(), {
 const model = defineModel<string[]>({ default: () => [] })
 const slots = useSlots()
 const idPrefix = useId()
+// Custom multi-select popup roles: native select cannot render removable tags.
+const COMBOBOX_ROLE = 'combobox'
+const LISTBOX_ROLE = 'listbox'
+const OPTION_ROLE = 'option'
 const listboxId = `${idPrefix}-listbox`
 const summaryId = `${idPrefix}-summary`
 const root = ref<HTMLElement | null>(null)
@@ -338,7 +342,7 @@ watch(enabledIndices, (indices) => {
         ref="trigger"
         type="button"
         class="it-multiselect-toggle"
-        role="combobox"
+        :role="COMBOBOX_ROLE"
         aria-haspopup="listbox"
         :aria-expanded="listVisible ? 'true' : 'false'"
         :aria-controls="listboxId"
@@ -370,7 +374,7 @@ watch(enabledIndices, (indices) => {
     <ul
       :id="listboxId"
       class="it-listbox it-multiselect-list"
-      role="listbox"
+      :role="LISTBOX_ROLE"
       aria-multiselectable="true"
       :hidden="!listVisible"
     >
@@ -378,7 +382,7 @@ watch(enabledIndices, (indices) => {
         v-for="(option, index) in props.options"
         :id="optionId(index)"
         :key="option"
-        role="option"
+        :role="OPTION_ROLE"
         class="it-listbox-option it-multiselect-option"
         :class="{
           'it-listbox-option-active it-multiselect-option-active': index === activeIndex,

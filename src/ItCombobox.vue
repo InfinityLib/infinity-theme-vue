@@ -29,6 +29,9 @@ const props = withDefaults(defineProps<Props>(), {
 const model = defineModel<string>()
 const slots = useSlots()
 const idPrefix = useId()
+// Custom combobox popup roles: native select cannot filter or render option slots.
+const LISTBOX_ROLE = 'listbox'
+const OPTION_ROLE = 'option'
 const listboxId = `${idPrefix}-listbox`
 const open = ref(false)
 const filterQuery = ref('')
@@ -206,12 +209,12 @@ watch(
       @blur="closeList"
       @keydown="onKeydown"
     />
-    <ul :id="listboxId" class="it-listbox it-combobox-list" role="listbox" :hidden="!showList">
+    <ul :id="listboxId" class="it-listbox it-combobox-list" :role="LISTBOX_ROLE" :hidden="!showList">
       <li
         v-for="(option, index) in filteredOptions"
         :id="optionId(index)"
         :key="option"
-        role="option"
+        :role="OPTION_ROLE"
         class="it-listbox-option it-combobox-option"
         :class="{
           'it-listbox-option-active it-combobox-option-active': index === activeIndex,

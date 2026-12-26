@@ -112,12 +112,12 @@ const LENGTH_CASES: ReadonlyArray<{
 ]
 
 describe('ItPinInput', () => {
-  test('renders a root group div and six native text cells by default', () => {
+  test('renders a root group fieldset and six native text cells by default', () => {
     const wrapper = mountPinInput({ label: 'Verification code' })
 
-    expect(wrapper.element.tagName).toBe('DIV')
+    expect(wrapper.element.tagName).toBe('FIELDSET')
     expect(wrapper.classes()).toContain('it-pin-input')
-    expect(wrapper.attributes('role')).toBe('group')
+    expect(wrapper.attributes('role')).toBeUndefined()
     expect(wrapper.attributes('aria-label')).toBe('Verification code')
 
     const cells = getCells(wrapper)
@@ -579,10 +579,10 @@ describe('ItPinInput', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
-  test('passes normal attributes such as an extra class through to the root div', () => {
+  test('passes normal attributes such as an extra class through to the root fieldset', () => {
     const wrapper = mountPinInput({}, { attrs: { class: 'custom-pin-input' } })
 
-    expect(wrapper.element.tagName).toBe('DIV')
+    expect(wrapper.element.tagName).toBe('FIELDSET')
     expect(wrapper.classes()).toContain('it-pin-input')
     expect(wrapper.classes()).toContain('custom-pin-input')
   })
