@@ -33,19 +33,9 @@ type MultiSelectMountOptions = {
 
 const DEFAULT_OPTIONS = ['Vue', 'CSS', 'HTML']
 const SIZES: readonly MultiSelectSize[] = ['sm', 'md', 'lg']
-const TAG_VARIANTS: readonly MultiSelectTagVariant[] = [
-  'accent',
-  'neutral',
-  'success',
-  'warning',
-  'danger',
-  'info',
-]
+const TAG_VARIANTS: readonly MultiSelectTagVariant[] = ['accent', 'neutral', 'success', 'warning', 'danger', 'info']
 
-function mountMultiSelect(
-  props: Partial<MultiSelectProps> = {},
-  mountOptions: MultiSelectMountOptions = {},
-) {
+function mountMultiSelect(props: Partial<MultiSelectProps> = {}, mountOptions: MultiSelectMountOptions = {}) {
   return mount(ItMultiSelect, {
     props: { options: [...DEFAULT_OPTIONS], ...props },
     ...mountOptions,
@@ -143,6 +133,18 @@ function expectNoActiveOption(wrapper: MultiSelectWrapper) {
     expect(option.classes()).not.toContain('it-multiselect-option-active')
     expect(option.classes()).not.toContain('it-listbox-option-active')
   }
+}
+
+function expectClosedIdle(wrapper: MultiSelectWrapper) {
+  expect(wrapper.classes()).not.toContain('it-multiselect-open')
+  expect(getTriggerAttribute(wrapper, 'aria-expanded')).toBe('false')
+  expect(getListbox(wrapper).attributes('hidden')).toBeDefined()
+  expectNoActiveOption(wrapper)
+}
+
+function expectFocusUnmoved(triggerElement: Element, initialActive: Element | null) {
+  expect(document.activeElement).not.toBe(triggerElement)
+  expect(document.activeElement).toBe(initialActive)
 }
 
 function dispatchKeydown(element: Element, init: KeyboardEventInit = {}) {
@@ -273,8 +275,13 @@ describe('ItMultiSelect', () => {
   })
 
   test('label maps to trigger aria-label with placeholder and Options fallbacks', () => {
-    const labeled = mountMultiSelect({ label: 'Frameworks', placeholder: 'Pick frameworks' })
-    const placeholderOnly = mountMultiSelect({ placeholder: 'Pick frameworks' })
+    const labeled = mountMultiSelect({
+      label: 'Frameworks',
+      placeholder: 'Pick frameworks',
+    })
+    const placeholderOnly = mountMultiSelect({
+      placeholder: 'Pick frameworks',
+    })
     const emptyLabelWithPlaceholder = mountMultiSelect({
       label: '',
       placeholder: 'Pick frameworks',
@@ -302,9 +309,7 @@ describe('ItMultiSelect', () => {
     const summaryId = summaryWith.attributes('id')
     expect(summaryId).toBeTruthy()
     expect(summaryWith.text()).toBe('2 selected: Vue, CSS')
-    expect(getTriggerAttribute(withDescribedBy, 'aria-describedby')).toBe(
-      `framework-help ${summaryId}`,
-    )
+    expect(getTriggerAttribute(withDescribedBy, 'aria-describedby')).toBe(`framework-help ${summaryId}`)
 
     const summaryWithout = without.get('.it-sr-only')
     const summaryIdWithout = summaryWithout.attributes('id')
@@ -361,7 +366,10 @@ describe('ItMultiSelect', () => {
 
   test('renders the placeholder when modelValue is omitted or empty with no tags or remove buttons', () => {
     const omitted = mountMultiSelect({ placeholder: 'Pick frameworks' })
-    const empty = mountMultiSelect({ modelValue: [], placeholder: 'Pick frameworks' })
+    const empty = mountMultiSelect({
+      modelValue: [],
+      placeholder: 'Pick frameworks',
+    })
 
     for (const wrapper of [omitted, empty]) {
       const placeholders = wrapper.findAll('span.it-multiselect-placeholder')
@@ -373,7 +381,10 @@ describe('ItMultiSelect', () => {
   })
 
   test('disables every remove button when disabled with selected values', () => {
-    const wrapper = mountMultiSelect({ modelValue: ['Vue', 'CSS'], disabled: true })
+    const wrapper = mountMultiSelect({
+      modelValue: ['Vue', 'CSS'],
+      disabled: true,
+    })
     const removes = getRemoveButtons(wrapper)
 
     expect(removes).toHaveLength(2)
@@ -430,11 +441,7 @@ describe('ItMultiSelect', () => {
       modelValue: ['Vue', 'CSS'],
     })
 
-    expect(getOptions(wrapper).map((option) => option.attributes('aria-selected'))).toEqual([
-      'true',
-      'true',
-      'false',
-    ])
+    expect(getOptions(wrapper).map((option) => option.attributes('aria-selected'))).toEqual(['true', 'true', 'false'])
   })
 
   test('clicking the trigger opens the list and clicking it again closes it', async () => {
@@ -709,7 +716,10 @@ describe('ItMultiSelect', () => {
   })
 
   test('Space while open toggles the active option and keeps the list open', async () => {
-    const wrapper = mountMultiSelect({ options: ['Vue', 'CSS'], modelValue: ['Vue'] })
+    const wrapper = mountMultiSelect({
+      options: ['Vue', 'CSS'],
+      modelValue: ['Vue'],
+    })
 
     await getTrigger(wrapper).trigger('keydown', { key: 'ArrowDown' })
     expectActiveOption(wrapper, 0)
@@ -777,12 +787,8 @@ describe('ItMultiSelect', () => {
       expect(arrowDown.defaultPrevented).toBe(false)
       expect(enter.defaultPrevented).toBe(false)
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-      expect(wrapper.classes()).not.toContain('it-multiselect-open')
-      expect(getTriggerAttribute(wrapper, 'aria-expanded')).toBe('false')
-      expect(getListbox(wrapper).attributes('hidden')).toBeDefined()
-      expectNoActiveOption(wrapper)
-      expect(document.activeElement).not.toBe(triggerElement)
-      expect(document.activeElement).toBe(initialActive)
+      expectClosedIdle(wrapper)
+      expectFocusUnmoved(triggerElement, initialActive)
     } finally {
       wrapper.unmount()
     }
@@ -890,7 +896,10 @@ describe('ItMultiSelect', () => {
 
   test('max omitted, undefined, NaN and Infinity mean no maximum', () => {
     const wrappers = [
-      mountMultiSelect({ options: ['Vue', 'CSS', 'Testing'], modelValue: ['Vue', 'CSS'] }),
+      mountMultiSelect({
+        options: ['Vue', 'CSS', 'Testing'],
+        modelValue: ['Vue', 'CSS'],
+      }),
       mountMultiSelect({
         options: ['Vue', 'CSS', 'Testing'],
         modelValue: ['Vue', 'CSS'],
@@ -990,25 +999,22 @@ describe('ItMultiSelect', () => {
   test.each([
     { label: 'Enter', key: 'Enter' },
     { label: 'Space', key: ' ' },
-  ])(
-    'at max, $label on an enabled selected active option toggles it off',
-    async ({ key }) => {
-      const wrapper = mountMultiSelect({
-        options: ['Testing', 'Vue', 'CSS'],
-        modelValue: ['Vue', 'CSS'],
-        max: 2,
-      })
+  ])('at max, $label on an enabled selected active option toggles it off', async ({ key }) => {
+    const wrapper = mountMultiSelect({
+      options: ['Testing', 'Vue', 'CSS'],
+      modelValue: ['Vue', 'CSS'],
+      max: 2,
+    })
 
-      await getTrigger(wrapper).trigger('keydown', { key: 'ArrowDown' })
-      expectActiveOption(wrapper, 1)
-      await getTrigger(wrapper).trigger('keydown', { key: 'ArrowDown' })
-      expectActiveOption(wrapper, 2)
+    await getTrigger(wrapper).trigger('keydown', { key: 'ArrowDown' })
+    expectActiveOption(wrapper, 1)
+    await getTrigger(wrapper).trigger('keydown', { key: 'ArrowDown' })
+    expectActiveOption(wrapper, 2)
 
-      await getTrigger(wrapper).trigger('keydown', { key })
+    await getTrigger(wrapper).trigger('keydown', { key })
 
-      expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([['Vue']])
-    },
-  )
+    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([['Vue']])
+  })
 
   test.each([
     { label: 'Enter', key: 'Enter' },
@@ -1264,7 +1270,10 @@ describe('ItMultiSelect', () => {
   })
 
   test('renders one hidden input per selected value with the name when name is set', () => {
-    const wrapper = mountMultiSelect({ name: 'frameworks', modelValue: ['Vue', 'CSS'] })
+    const wrapper = mountMultiSelect({
+      name: 'frameworks',
+      modelValue: ['Vue', 'CSS'],
+    })
     const hidden = wrapper.findAll('input[type="hidden"]')
 
     expect(hidden).toHaveLength(2)
@@ -1310,21 +1319,16 @@ describe('ItMultiSelect', () => {
     }
   })
 
-  test.each(TAG_VARIANTS)(
-    'tagVariant %s applies only its own tag variant class to the root',
-    (tagVariant) => {
-      const wrapper = mountMultiSelect({ tagVariant })
+  test.each(TAG_VARIANTS)('tagVariant %s applies only its own tag variant class to the root', (tagVariant) => {
+    const wrapper = mountMultiSelect({ tagVariant })
 
-      expect(wrapper.classes()).toContain(`it-multiselect-tag-${tagVariant}`)
-      for (const other of TAG_VARIANTS) {
-        if (other !== tagVariant) {
-          expect(wrapper.classes(), `${tagVariant} vs ${other}`).not.toContain(
-            `it-multiselect-tag-${other}`,
-          )
-        }
+    expect(wrapper.classes()).toContain(`it-multiselect-tag-${tagVariant}`)
+    for (const other of TAG_VARIANTS) {
+      if (other !== tagVariant) {
+        expect(wrapper.classes(), `${tagVariant} vs ${other}`).not.toContain(`it-multiselect-tag-${other}`)
       }
-    },
-  )
+    }
+  })
 
   test('updating tagVariant with setProps replaces the root tag variant class', async () => {
     const wrapper = mountMultiSelect({ tagVariant: 'success' })
@@ -1471,7 +1475,9 @@ describe('ItMultiSelect', () => {
     vi.useFakeTimers()
 
     try {
-      const wrapper = mountMultiSelect({ options: ['Alpha', 'Alpine', 'Beta', 'Beta Two'] })
+      const wrapper = mountMultiSelect({
+        options: ['Alpha', 'Alpine', 'Beta', 'Beta Two'],
+      })
       const trigger = getTrigger(wrapper)
 
       await trigger.trigger('keydown', { key: 'a' })
@@ -1581,13 +1587,21 @@ describe('ItMultiSelect', () => {
 
   test('Backspace emits nothing with no selection, at min, or when disabled', async () => {
     const empty = mountMultiSelect({ options: ['Vue', 'CSS'], modelValue: [] })
-    const emptyEvent = dispatchKeydown(getTrigger(empty).element, { key: 'Backspace' })
+    const emptyEvent = dispatchKeydown(getTrigger(empty).element, {
+      key: 'Backspace',
+    })
     await nextTick()
     expect(emptyEvent.defaultPrevented).toBe(false)
     expect(empty.emitted('update:modelValue')).toBeUndefined()
 
-    const atMin = mountMultiSelect({ options: ['Vue', 'CSS'], modelValue: ['Vue'], min: 1 })
-    const atMinEvent = dispatchKeydown(getTrigger(atMin).element, { key: 'Backspace' })
+    const atMin = mountMultiSelect({
+      options: ['Vue', 'CSS'],
+      modelValue: ['Vue'],
+      min: 1,
+    })
+    const atMinEvent = dispatchKeydown(getTrigger(atMin).element, {
+      key: 'Backspace',
+    })
     await nextTick()
     expect(atMinEvent.defaultPrevented).toBe(false)
     expect(atMin.emitted('update:modelValue')).toBeUndefined()
@@ -1604,7 +1618,9 @@ describe('ItMultiSelect', () => {
     try {
       const triggerElement = getTrigger(disabled).element as HTMLButtonElement
       const initialActive = document.activeElement
-      const disabledEvent = dispatchKeydown(triggerElement, { key: 'Backspace' })
+      const disabledEvent = dispatchKeydown(triggerElement, {
+        key: 'Backspace',
+      })
       await nextTick()
 
       expect(disabledEvent.defaultPrevented).toBe(false)
@@ -1629,7 +1645,10 @@ describe('ItMultiSelect', () => {
       modelValue: ['Vue', 'CSS'],
     })
 
-    await getTrigger(wrapper).trigger('keydown', { key: 'Backspace', ...modifier })
+    await getTrigger(wrapper).trigger('keydown', {
+      key: 'Backspace',
+      ...modifier,
+    })
 
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
@@ -1637,10 +1656,20 @@ describe('ItMultiSelect', () => {
   test('option slot renders custom content with option, index, selected, disabled and active props', async () => {
     const slotPropsByIndex = new Map<
       number,
-      { option: string; index: number; selected: boolean; disabled: boolean; active: boolean }
+      {
+        option: string
+        index: number
+        selected: boolean
+        disabled: boolean
+        active: boolean
+      }
     >()
     const wrapper = mount(ItMultiSelect, {
-      props: { options: ['Alpha', 'Beta', 'Gamma'], modelValue: ['Alpha'], min: 1 },
+      props: {
+        options: ['Alpha', 'Beta', 'Gamma'],
+        modelValue: ['Alpha'],
+        min: 1,
+      },
       slots: {
         option: (slotProps: {
           option: string
@@ -1661,9 +1690,7 @@ describe('ItMultiSelect', () => {
     const options = getOptions(wrapper)
     expect(options).toHaveLength(3)
     options.forEach((option, index) => {
-      expect(option.get('.custom-option').text()).toBe(
-        `slot:${['Alpha', 'Beta', 'Gamma'][index]}`,
-      )
+      expect(option.get('.custom-option').text()).toBe(`slot:${['Alpha', 'Beta', 'Gamma'][index]}`)
       expect(option.find('span.it-multiselect-mark').exists()).toBe(true)
     })
 
@@ -1716,7 +1743,9 @@ describe('ItMultiSelect', () => {
     let wrapper: MultiSelectWrapper | undefined
 
     try {
-      wrapper = mountMultiSelect({ options: ['Alpha', 'Alpine', 'Beta', 'Pine'] })
+      wrapper = mountMultiSelect({
+        options: ['Alpha', 'Alpine', 'Beta', 'Pine'],
+      })
       const trigger = getTrigger(wrapper)
 
       await trigger.trigger('keydown', { key: 'a' })
@@ -1784,7 +1813,9 @@ describe('ItMultiSelect', () => {
     { label: 'meta', modifier: { metaKey: true } },
     { label: 'alt', modifier: { altKey: true } },
   ])('printable key with $label modifier resets the type-ahead buffer', async ({ modifier }) => {
-    const wrapper = mountMultiSelect({ options: ['Alpha', 'Alpine', 'Beta'] })
+    const wrapper = mountMultiSelect({
+      options: ['Alpha', 'Alpine', 'Beta'],
+    })
     const trigger = getTrigger(wrapper)
 
     await trigger.trigger('keydown', { key: 'a' })
@@ -1811,27 +1842,17 @@ describe('ItMultiSelect', () => {
     expectActiveOption(wrapper, 2)
   })
 
-  test('closing with Escape resets the type-ahead buffer', async () => {
+  test.each([
+    { name: 'closing with Escape', action: 'escape' as const },
+    { name: 'blurring', action: 'blur' as const },
+  ])('$name resets the type-ahead buffer', async ({ action }) => {
     const wrapper = mountMultiSelect({ options: ['Alpha', 'Beta', 'Gamma'] })
     const trigger = getTrigger(wrapper)
 
     await trigger.trigger('keydown', { key: 'a' })
     expectActiveOption(wrapper, 0)
-    await trigger.trigger('keydown', { key: 'Escape' })
-    expect(getTriggerAttribute(wrapper, 'aria-expanded')).toBe('false')
-
-    await trigger.trigger('keydown', { key: 'b' })
-    expect(wrapper.classes()).toContain('it-multiselect-open')
-    expectActiveOption(wrapper, 1)
-  })
-
-  test('blurring resets the type-ahead buffer', async () => {
-    const wrapper = mountMultiSelect({ options: ['Alpha', 'Beta', 'Gamma'] })
-    const trigger = getTrigger(wrapper)
-
-    await trigger.trigger('keydown', { key: 'a' })
-    expectActiveOption(wrapper, 0)
-    await trigger.trigger('blur')
+    if (action === 'escape') await trigger.trigger('keydown', { key: 'Escape' })
+    else await trigger.trigger('blur')
     expect(getTriggerAttribute(wrapper, 'aria-expanded')).toBe('false')
 
     await trigger.trigger('keydown', { key: 'b' })
@@ -1886,7 +1907,9 @@ describe('ItMultiSelect', () => {
       min: 1,
     })
 
-    const event = dispatchKeydown(getTrigger(wrapper).element, { key: 'Backspace' })
+    const event = dispatchKeydown(getTrigger(wrapper).element, {
+      key: 'Backspace',
+    })
     await nextTick()
 
     expect(event.defaultPrevented).toBe(false)
@@ -1911,22 +1934,15 @@ describe('ItMultiSelect', () => {
 
       expect(event.defaultPrevented).toBe(false)
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-      expect(wrapper.classes()).not.toContain('it-multiselect-open')
-      expect(getTriggerAttribute(wrapper, 'aria-expanded')).toBe('false')
-      expect(getListbox(wrapper).attributes('hidden')).toBeDefined()
-      expectNoActiveOption(wrapper)
-      expect(document.activeElement).not.toBe(triggerElement)
-      expect(document.activeElement).toBe(initialActive)
+      expectClosedIdle(wrapper)
+      expectFocusUnmoved(triggerElement, initialActive)
     } finally {
       wrapper.unmount()
     }
   })
 
   test('clicking the box area focuses the trigger and opens or keeps the list open', async () => {
-    const wrapper = mountMultiSelect(
-      { placeholder: 'Pick frameworks' },
-      { attachTo: document.body },
-    )
+    const wrapper = mountMultiSelect({ placeholder: 'Pick frameworks' }, { attachTo: document.body })
 
     try {
       const triggerElement = getTrigger(wrapper).element as HTMLButtonElement
@@ -1952,10 +1968,7 @@ describe('ItMultiSelect', () => {
   })
 
   test('clicking the box while disabled does nothing and does not focus the trigger', async () => {
-    const wrapper = mountMultiSelect(
-      { disabled: true, placeholder: 'Pick frameworks' },
-      { attachTo: document.body },
-    )
+    const wrapper = mountMultiSelect({ disabled: true, placeholder: 'Pick frameworks' }, { attachTo: document.body })
 
     try {
       const triggerElement = getTrigger(wrapper).element as HTMLButtonElement
@@ -1966,12 +1979,8 @@ describe('ItMultiSelect', () => {
       await nextTick()
 
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-      expect(wrapper.classes()).not.toContain('it-multiselect-open')
-      expect(getTriggerAttribute(wrapper, 'aria-expanded')).toBe('false')
-      expect(getListbox(wrapper).attributes('hidden')).toBeDefined()
-      expectNoActiveOption(wrapper)
-      expect(document.activeElement).not.toBe(triggerElement)
-      expect(document.activeElement).toBe(initialActive)
+      expectClosedIdle(wrapper)
+      expectFocusUnmoved(triggerElement, initialActive)
     } finally {
       wrapper.unmount()
     }
@@ -2055,7 +2064,9 @@ describe('ItMultiSelect', () => {
 
   test('Escape when closed and Tab are not prevented', async () => {
     const closedWrapper = mountMultiSelect()
-    const escape = dispatchKeydown(getTrigger(closedWrapper).element, { key: 'Escape' })
+    const escape = dispatchKeydown(getTrigger(closedWrapper).element, {
+      key: 'Escape',
+    })
     await nextTick()
     expect(escape.defaultPrevented).toBe(false)
     expect(closedWrapper.classes()).not.toContain('it-multiselect-open')
@@ -2063,7 +2074,9 @@ describe('ItMultiSelect', () => {
 
     const openWrapper = mountMultiSelect()
     await openList(openWrapper)
-    const tab = dispatchKeydown(getTrigger(openWrapper).element, { key: 'Tab' })
+    const tab = dispatchKeydown(getTrigger(openWrapper).element, {
+      key: 'Tab',
+    })
     await nextTick()
     expect(tab.defaultPrevented).toBe(false)
     expect(openWrapper.classes()).not.toContain('it-multiselect-open')
@@ -2078,7 +2091,9 @@ describe('ItMultiSelect', () => {
     })
     expectOptionDisabledState(getOptions(wrapper)[2], true)
 
-    const event = dispatchKeydown(getTrigger(wrapper).element, { key: 'ArrowUp' })
+    const event = dispatchKeydown(getTrigger(wrapper).element, {
+      key: 'ArrowUp',
+    })
     await nextTick()
 
     expect(event.defaultPrevented).toBe(true)
@@ -2304,7 +2319,9 @@ describe('ItMultiSelect', () => {
     let wrapper: MultiSelectWrapper | undefined
 
     try {
-      wrapper = mountMultiSelect({ options: ['Alpha', 'Alpine', 'Beta', 'Palma'] })
+      wrapper = mountMultiSelect({
+        options: ['Alpha', 'Alpine', 'Beta', 'Palma'],
+      })
       const trigger = getTrigger(wrapper)
 
       await trigger.trigger('keydown', { key: 'a' })
@@ -2345,10 +2362,7 @@ describe('ItMultiSelect', () => {
   })
 
   test('clicking the box while open preserves the active option and focus', async () => {
-    const wrapper = mountMultiSelect(
-      { options: ['A', 'B', 'C'] },
-      { attachTo: document.body },
-    )
+    const wrapper = mountMultiSelect({ options: ['A', 'B', 'C'] }, { attachTo: document.body })
 
     try {
       const triggerElement = getTrigger(wrapper).element as HTMLButtonElement
@@ -2368,27 +2382,24 @@ describe('ItMultiSelect', () => {
     }
   })
 
-  test('navigation and selection with every option disabled keep no active option', async () => {
-    const wrapper = mountMultiSelect({ options: ['Alpha'], max: 0 })
+  test.each([
+    { name: 'every option disabled', options: ['Alpha'] },
+    { name: 'multiple disabled options', options: ['Alpha', 'Beta'] },
+  ])('$name keep no active option on navigation and selection', async ({ options }) => {
+    const wrapper = mountMultiSelect({ options, max: 0 })
     const triggerElement = getTrigger(wrapper).element
-    expectOptionDisabledState(getOptions(wrapper)[0], true)
 
-    const firstDown = dispatchKeydown(triggerElement, { key: 'ArrowDown' })
-    await nextTick()
-    expect(firstDown.defaultPrevented).toBe(true)
-    expect(wrapper.classes()).toContain('it-multiselect-open')
-    expect(getTriggerAttribute(wrapper, 'aria-expanded')).toBe('true')
-    expectNoActiveOption(wrapper)
+    getOptions(wrapper).forEach((option) => expectOptionDisabledState(option, true))
 
-    const secondDown = dispatchKeydown(triggerElement, { key: 'ArrowDown' })
-    await nextTick()
-    expect(secondDown.defaultPrevented).toBe(true)
-    expectNoActiveOption(wrapper)
-
-    const arrowUp = dispatchKeydown(triggerElement, { key: 'ArrowUp' })
-    await nextTick()
-    expect(arrowUp.defaultPrevented).toBe(true)
-    expectNoActiveOption(wrapper)
+    for (const key of ['ArrowDown', 'ArrowDown', 'ArrowUp']) {
+      const event = dispatchKeydown(triggerElement, { key })
+      await nextTick()
+      expect(event.defaultPrevented).toBe(true)
+      expect(wrapper.classes()).toContain('it-multiselect-open')
+      expect(getTriggerAttribute(wrapper, 'aria-expanded')).toBe('true')
+      expect(getListbox(wrapper).attributes('hidden')).toBeUndefined()
+      expectNoActiveOption(wrapper)
+    }
 
     dispatchKeydown(triggerElement, { key: 'Enter' })
     dispatchKeydown(triggerElement, { key: ' ' })

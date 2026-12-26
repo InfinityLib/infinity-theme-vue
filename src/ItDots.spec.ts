@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 
+import { expectClassSwap, expectExclusiveClass } from '../tests/helpers'
+
 import ItDots from './ItDots.vue'
 
 const VARIANTS = ['accent', 'neutral', 'success', 'warning', 'danger', 'current'] as const
@@ -43,15 +45,11 @@ function getDots(wrapper: ReturnType<typeof mountDots>) {
 }
 
 function getDotIndexVariables(wrapper: ReturnType<typeof mountDots>) {
-  return getDots(wrapper).map((dot) =>
-    (dot.element as HTMLElement).style.getPropertyValue('--it-dots-index').trim(),
-  )
+  return getDots(wrapper).map((dot) => (dot.element as HTMLElement).style.getPropertyValue('--it-dots-index').trim())
 }
 
 function getDotSteps(wrapper: ReturnType<typeof mountDots>) {
-  return getDots(wrapper).map((dot) =>
-    (dot.element as HTMLElement).style.getPropertyValue('--it-dots-step').trim(),
-  )
+  return getDots(wrapper).map((dot) => (dot.element as HTMLElement).style.getPropertyValue('--it-dots-step').trim())
 }
 
 function expectDotsOnlyCarryStepInlineStyle(wrapper: ReturnType<typeof mountDots>) {
@@ -146,37 +144,22 @@ describe('ItDots', () => {
 
   test('applies no variant class other than accent by default', () => {
     const wrapper = mountDots()
-
-    for (const other of VARIANTS) {
-      if (other !== 'accent') {
-        expect(wrapper.classes(), `default variant vs ${other}`).not.toContain(`it-dots-${other}`)
-      }
-    }
+    const others = VARIANTS.map((variant) => `it-dots-${variant}`).filter((name) => name !== 'it-dots-accent')
+    for (const className of others) expect(wrapper.classes()).not.toContain(className)
   })
 
   test.each(VARIANTS)('applies the variant class for %s and no other variant', (variant) => {
     const wrapper = mountDots({ variant })
-
-    expect(wrapper.classes()).toContain(`it-dots-${variant}`)
-    for (const other of VARIANTS) {
-      if (other !== variant) {
-        expect(wrapper.classes(), `variant ${variant} vs ${other}`).not.toContain(`it-dots-${other}`)
-      }
-    }
+    expectExclusiveClass(
+      wrapper,
+      `it-dots-${variant}`,
+      VARIANTS.map((candidate) => `it-dots-${candidate}`),
+    )
   })
 
   test('updating variant with setProps replaces the variant class', async () => {
     const wrapper = mountDots({ variant: 'accent' })
-
-    expect(wrapper.classes()).toContain('it-dots-accent')
-
-    await wrapper.setProps({ variant: 'danger' })
-    expect(wrapper.classes()).toContain('it-dots-danger')
-    expect(wrapper.classes()).not.toContain('it-dots-accent')
-
-    await wrapper.setProps({ variant: 'current' })
-    expect(wrapper.classes()).toContain('it-dots-current')
-    expect(wrapper.classes()).not.toContain('it-dots-danger')
+    await expectClassSwap(wrapper, 'variant', 'it-dots', ['accent', 'danger', 'current'])
   })
 
   test('applies no size class other than md by default', () => {
@@ -191,27 +174,16 @@ describe('ItDots', () => {
 
   test.each(SIZES)('applies the size class for %s and no other size', (size) => {
     const wrapper = mountDots({ size })
-
-    expect(wrapper.classes()).toContain(`it-dots-${size}`)
-    for (const other of SIZES) {
-      if (other !== size) {
-        expect(wrapper.classes(), `size ${size} vs ${other}`).not.toContain(`it-dots-${other}`)
-      }
-    }
+    expectExclusiveClass(
+      wrapper,
+      `it-dots-${size}`,
+      SIZES.map((candidate) => `it-dots-${candidate}`),
+    )
   })
 
   test('updating size with setProps replaces the size class', async () => {
     const wrapper = mountDots({ size: 'md' })
-
-    expect(wrapper.classes()).toContain('it-dots-md')
-
-    await wrapper.setProps({ size: 'lg' })
-    expect(wrapper.classes()).toContain('it-dots-lg')
-    expect(wrapper.classes()).not.toContain('it-dots-md')
-
-    await wrapper.setProps({ size: 'sm' })
-    expect(wrapper.classes()).toContain('it-dots-sm')
-    expect(wrapper.classes()).not.toContain('it-dots-lg')
+    await expectClassSwap(wrapper, 'size', 'it-dots', ['md', 'lg', 'sm'])
   })
 
   test('applies the circle shape class by default and not the square shape class', () => {
@@ -223,32 +195,24 @@ describe('ItDots', () => {
 
   test.each(SHAPES)('applies the shape class for %s and no other shape', (shape) => {
     const wrapper = mountDots({ shape })
-
-    expect(wrapper.classes()).toContain(`it-dots-${shape}`)
-    for (const other of SHAPES) {
-      if (other !== shape) {
-        expect(wrapper.classes(), `shape ${shape} vs ${other}`).not.toContain(`it-dots-${other}`)
-      }
-    }
+    expectExclusiveClass(
+      wrapper,
+      `it-dots-${shape}`,
+      SHAPES.map((candidate) => `it-dots-${candidate}`),
+    )
   })
 
   test('updating shape with setProps replaces the shape class', async () => {
     const wrapper = mountDots({ shape: 'circle' })
-
-    expect(wrapper.classes()).toContain('it-dots-circle')
-    expect(wrapper.classes()).not.toContain('it-dots-square')
-
-    await wrapper.setProps({ shape: 'square' })
-    expect(wrapper.classes()).toContain('it-dots-square')
-    expect(wrapper.classes()).not.toContain('it-dots-circle')
-
-    await wrapper.setProps({ shape: 'circle' })
-    expect(wrapper.classes()).toContain('it-dots-circle')
-    expect(wrapper.classes()).not.toContain('it-dots-square')
+    await expectClassSwap(wrapper, 'shape', 'it-dots', ['circle', 'square', 'circle'])
   })
 
   test('combines shape, size and variant independently', () => {
-    const wrapper = mountDots({ shape: 'square', variant: 'danger', size: 'lg' })
+    const wrapper = mountDots({
+      shape: 'square',
+      variant: 'danger',
+      size: 'lg',
+    })
 
     expect(wrapper.classes()).toContain('it-dots-square')
     expect(wrapper.classes()).toContain('it-dots-danger')
@@ -369,7 +333,12 @@ describe('ItDots', () => {
 
     expect(wrapper.classes()).toContain('it-dots-fade')
 
-    await wrapper.setProps({ variant: 'warning', size: 'sm', shape: 'square', direction: 'rtl' })
+    await wrapper.setProps({
+      variant: 'warning',
+      size: 'sm',
+      shape: 'square',
+      direction: 'rtl',
+    })
     expect(wrapper.classes()).toContain('it-dots-fade')
     expect(wrapper.classes()).toContain('it-dots-warning')
     expect(wrapper.classes()).toContain('it-dots-sm')

@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 
+import { expectSlottedLabel } from '../tests/helpers'
+
 import ItCheckbox from './ItCheckbox.vue'
 
 type CheckboxProps = {
@@ -92,11 +94,7 @@ describe('ItCheckbox', () => {
       },
     })
 
-    const label = wrapper.get('label')
-    expect(label.get('span strong').text()).toBe('Accept')
-    expect(label.get('span em').text()).toBe('the terms')
-    expect(label.get('span').text()).toBe('Accept the terms')
-    expect(label.get('span').text()).not.toBe('Fallback label')
+    expectSlottedLabel(wrapper, 'Accept', 'the terms')
   })
 
   test('keeps the label prop as fallback when no default slot is provided', () => {

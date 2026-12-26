@@ -24,10 +24,7 @@ const props = withDefaults(defineProps<Props>(), {
 const model = defineModel<boolean>({ default: false })
 const fallbackId = useId()
 const inputId = computed(() => props.id ?? fallbackId)
-const rootClasses = computed(() => [
-  'it-switch',
-  props.size === 'md' ? undefined : `it-switch-${props.size}`,
-])
+const rootClasses = computed(() => ['it-switch', props.size === 'md' ? undefined : `it-switch-${props.size}`])
 </script>
 
 <template>
@@ -40,11 +37,14 @@ const rootClasses = computed(() => [
       class="it-switch-control"
       :name="name"
       :required="required || undefined"
+      :aria-checked="model"
       :aria-invalid="invalid || undefined"
       :aria-describedby="describedby"
       :disabled="disabled"
     />
     <span class="it-switch-track" aria-hidden="true" />
-    <span v-if="label || $slots.default" class="it-switch-label"><slot>{{ label }}</slot></span>
+    <span v-if="label || $slots.default" class="it-switch-label"
+      ><slot>{{ label }}</slot></span
+    >
   </label>
 </template>

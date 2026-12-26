@@ -40,9 +40,7 @@ const cellCount = computed(() => {
   return Math.max(1, length)
 })
 
-const cells = computed(() =>
-  Array.from({ length: cellCount.value }, (_, index) => model.value.charAt(index)),
-)
+const cells = computed(() => Array.from({ length: cellCount.value }, (_, index) => model.value.charAt(index)))
 
 const cellClasses = computed(() => [
   'it-pin-input-cell',
@@ -58,7 +56,8 @@ function setInputRef(element: Element | ComponentPublicInstance | null, index: n
 
 function focusCell(index: number) {
   const target = Math.min(Math.max(index, 0), cellCount.value - 1)
-  ;(inputs.value[target] as HTMLInputElement).focus()
+  const element = inputs.value[target] as HTMLInputElement
+  element.focus()
 }
 
 function currentChars() {
@@ -108,7 +107,8 @@ function onPaste(index: number, event: ClipboardEvent) {
 
 function onFocus(event: FocusEvent) {
   if (props.disabled) return
-  ;(event.target as HTMLInputElement).select()
+  const input = event.target as HTMLInputElement
+  input.select()
 }
 
 function onKeydown(index: number, event: KeyboardEvent) {
@@ -189,12 +189,6 @@ function cellId(index: number) {
       @paste="onPaste(index, $event)"
       @focus="onFocus($event)"
     />
-    <input
-      v-if="props.name"
-      type="hidden"
-      :name="props.name"
-      :value="model"
-      :disabled="props.disabled"
-    />
+    <input v-if="props.name" type="hidden" :name="props.name" :value="model" :disabled="props.disabled" />
   </div>
 </template>

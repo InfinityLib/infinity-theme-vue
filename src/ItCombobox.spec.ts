@@ -67,7 +67,11 @@ function getOptionTexts(wrapper: ComboboxQueryable) {
 }
 
 function dispatchKeydown(input: DOMWrapper<Element>, key: string) {
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+  const event = new KeyboardEvent('keydown', {
+    key,
+    bubbles: true,
+    cancelable: true,
+  })
   input.element.dispatchEvent(event)
   return event
 }
@@ -79,6 +83,17 @@ function expectActiveOption(wrapper: ComboboxQueryable, value: string) {
   expect(active[0].classes()).toContain('it-listbox-option-active')
   expect(active[0].classes()).toContain('it-combobox-option-active')
   expect(getInput(wrapper).attributes('aria-activedescendant')).toBe(active[0].attributes('id'))
+}
+
+function expectNoActiveOption(wrapper: ComboboxQueryable) {
+  expect(getInput(wrapper).attributes('aria-activedescendant')).toBeUndefined()
+  expect(wrapper.findAll('li.it-combobox-option-active')).toHaveLength(0)
+}
+
+function expectOpenList(wrapper: ComboboxQueryable, open: boolean) {
+  expect(getInput(wrapper).attributes('aria-expanded')).toBe(open ? 'true' : 'false')
+  if (open) expect(getListbox(wrapper).attributes('hidden')).toBeUndefined()
+  else expect(getListbox(wrapper).attributes('hidden')).toBeDefined()
 }
 
 describe('ItCombobox', () => {
@@ -200,9 +215,7 @@ describe('ItCombobox', () => {
 
     expect(rendered).toHaveLength(OPTIONS.length)
     expect(rendered.map((option) => option.text())).toEqual(OPTIONS)
-    expect(rendered.map((option) => option.element.tagName)).toEqual(
-      Array.from({ length: OPTIONS.length }, () => 'LI'),
-    )
+    expect(rendered.map((option) => option.element.tagName)).toEqual(Array.from({ length: OPTIONS.length }, () => 'LI'))
     for (const option of rendered) {
       expect(option.attributes('role')).toBe('option')
       expect(option.classes()).toContain('it-listbox-option')
@@ -290,7 +303,10 @@ describe('ItCombobox', () => {
   })
 
   test('shows one presentation empty item when no options match and emptyText is provided', async () => {
-    const wrapper = mountCombobox({ options: OPTIONS, emptyText: 'No fruit found' })
+    const wrapper = mountCombobox({
+      options: OPTIONS,
+      emptyText: 'No fruit found',
+    })
     const input = getInput(wrapper)
     const listbox = getListbox(wrapper)
 
@@ -427,27 +443,27 @@ describe('ItCombobox', () => {
     expect(wrapper.emitted()).toEqual({})
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 
-    await wrapper.setProps({ options: ['Banana', 'Cherry'], modelValue: 'Cherry' })
-    await wrapper.setProps({ options: OPTIONS, modelValue: 'Grape', size: 'lg', variant: 'primary' })
+    await wrapper.setProps({
+      options: ['Banana', 'Cherry'],
+      modelValue: 'Cherry',
+    })
+    await wrapper.setProps({
+      options: OPTIONS,
+      modelValue: 'Grape',
+      size: 'lg',
+      variant: 'primary',
+    })
 
     expect(wrapper.emitted()).toEqual({})
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
   test('option slot renders custom content with option, index, selected and active props', async () => {
-    const slotPropsByIndex = new Map<
-      number,
-      { option: string; index: number; selected: boolean; active: boolean }
-    >()
+    const slotPropsByIndex = new Map<number, { option: string; index: number; selected: boolean; active: boolean }>()
     const wrapper = mount(ItCombobox, {
       props: { options: ['Apple', 'Apricot', 'Banana'], modelValue: 'Banana' },
       slots: {
-        option: (slotProps: {
-          option: string
-          index: number
-          selected: boolean
-          active: boolean
-        }) => {
+        option: (slotProps: { option: string; index: number; selected: boolean; active: boolean }) => {
           slotPropsByIndex.set(slotProps.index, { ...slotProps })
           return h('span', { class: 'custom-option' }, `slot:${slotProps.option}`)
         },
@@ -537,7 +553,10 @@ describe('ItCombobox', () => {
   })
 
   test('Escape after typing restores an empty string baseline', async () => {
-    const wrapper = mountCombobox({ options: ['Apple', 'Banana'], modelValue: '' })
+    const wrapper = mountCombobox({
+      options: ['Apple', 'Banana'],
+      modelValue: '',
+    })
     const input = getInput(wrapper)
 
     await input.trigger('focus')
@@ -669,7 +688,11 @@ describe('ItCombobox', () => {
     nativeInput.value = 'Ap'
     nativeInput.dispatchEvent(new Event('input', { bubbles: true }))
     const keyEvents = ['ArrowDown', 'ArrowUp', 'Enter', 'Escape'].map((key) => {
-      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      const event = new KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+      })
       nativeInput.dispatchEvent(event)
       return event
     })
@@ -683,22 +706,6 @@ describe('ItCombobox', () => {
     for (const event of keyEvents) {
       expect(event.defaultPrevented, event.key).toBe(false)
     }
-  })
-
-  test('clicking the input while open preserves the active option and filter', async () => {
-    const wrapper = mountCombobox({ options: ['Apple', 'Banana', 'Cherry'] })
-    const input = getInput(wrapper)
-
-    await input.trigger('focus')
-    await input.setValue('Ba')
-    expect(getOptionTexts(wrapper)).toEqual(['Banana'])
-    expectActiveOption(wrapper, 'Banana')
-
-    await input.trigger('click')
-
-    expect(input.attributes('aria-expanded')).toBe('true')
-    expect(getOptionTexts(wrapper)).toEqual(['Banana'])
-    expectActiveOption(wrapper, 'Banana')
   })
 
   test('prevents default on navigation keys and only on open for Enter and Escape', async () => {
@@ -751,7 +758,10 @@ describe('ItCombobox', () => {
   })
 
   test('ArrowUp on a closed free-text value opens the filtered list with the last match active', async () => {
-    const wrapper = mountCombobox({ options: ['Apple', 'Apricot', 'Banana'], modelValue: 'Ap' })
+    const wrapper = mountCombobox({
+      options: ['Apple', 'Apricot', 'Banana'],
+      modelValue: 'Ap',
+    })
     const input = getInput(wrapper)
     expect(input.attributes('aria-expanded')).toBe('false')
 
@@ -900,7 +910,10 @@ describe('ItCombobox', () => {
 
   test('emptying the options while open with emptyText clears the active option', async () => {
     const options = ref(['Apple', 'Banana', 'Cherry'])
-    const wrapper = mountCombobox({ options: options.value, emptyText: 'No fruit' })
+    const wrapper = mountCombobox({
+      options: options.value,
+      emptyText: 'No fruit',
+    })
     const input = getInput(wrapper)
 
     await input.trigger('focus')
@@ -1005,7 +1018,7 @@ describe('ItCombobox', () => {
     expectActiveOption(wrapper, 'Apple')
   })
 
-  test('firing focus while open preserves the current filter and active option', async () => {
+  test.each(['click', 'focus'])('%s while open preserves the active option and filter', async (action) => {
     const wrapper = mountCombobox({ options: ['Apple', 'Banana', 'Cherry'] })
     const input = getInput(wrapper)
 
@@ -1014,9 +1027,9 @@ describe('ItCombobox', () => {
     expect(getOptionTexts(wrapper)).toEqual(['Banana'])
     expectActiveOption(wrapper, 'Banana')
 
-    await input.trigger('focus')
+    await input.trigger(action as 'click' | 'focus')
 
-    expect(input.attributes('aria-expanded')).toBe('true')
+    expectOpenList(wrapper, true)
     expect(getOptionTexts(wrapper)).toEqual(['Banana'])
     expectActiveOption(wrapper, 'Banana')
   })
@@ -1026,45 +1039,27 @@ describe('ItCombobox', () => {
     const input = getInput(wrapper)
 
     await input.trigger('focus')
-    expect(input.attributes('aria-expanded')).toBe('true')
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
-    expect(wrapper.findAll('li.it-combobox-option-active')).toHaveLength(0)
+    expectOpenList(wrapper, true)
+    expectNoActiveOption(wrapper)
 
     await wrapper.setProps({ options: ['Apple'] })
 
-    expect(input.attributes('aria-expanded')).toBe('true')
-    expect(getListbox(wrapper).attributes('hidden')).toBeUndefined()
+    expectOpenList(wrapper, true)
     expect(getOptionTexts(wrapper)).toEqual(['Apple'])
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
-    expect(wrapper.findAll('li.it-combobox-option-active')).toHaveLength(0)
+    expectNoActiveOption(wrapper)
   })
 
-  test('ArrowDown on a closed empty list leaves the added option inactive', async () => {
+  test.each(['ArrowDown', 'ArrowUp'])('%s on a closed empty list leaves the added option inactive', async (key) => {
     const wrapper = mountCombobox({ options: [] })
     const input = getInput(wrapper)
 
-    await input.trigger('keydown', { key: 'ArrowDown' })
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
+    await input.trigger('keydown', { key })
+    expectNoActiveOption(wrapper)
 
     await wrapper.setProps({ options: ['Apple'] })
 
     expect(getOptionTexts(wrapper)).toEqual(['Apple'])
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
-    expect(wrapper.findAll('li.it-combobox-option-active')).toHaveLength(0)
-  })
-
-  test('ArrowUp on a closed empty list leaves the added option inactive', async () => {
-    const wrapper = mountCombobox({ options: [] })
-    const input = getInput(wrapper)
-
-    await input.trigger('keydown', { key: 'ArrowUp' })
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
-
-    await wrapper.setProps({ options: ['Apple'] })
-
-    expect(getOptionTexts(wrapper)).toEqual(['Apple'])
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
-    expect(wrapper.findAll('li.it-combobox-option-active')).toHaveLength(0)
+    expectNoActiveOption(wrapper)
   })
 
   test('updating options while open keeps a still-valid active option', async () => {
@@ -1194,93 +1189,51 @@ describe('ItCombobox', () => {
     }
   })
 
-  test('ArrowDown after options are added to an open empty list activates the first option', async () => {
+  test.each([
+    { key: 'ArrowDown', active: 'Apple', label: 'first' },
+    { key: 'ArrowUp', active: 'Banana', label: 'last' },
+  ])('$key after options are added to an open empty list activates the $label option', async ({ key, active }) => {
     const wrapper = mountCombobox({ options: [], emptyText: 'No fruit' })
     const input = getInput(wrapper)
 
     await input.trigger('focus')
-    expect(input.attributes('aria-expanded')).toBe('true')
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
+    expectOpenList(wrapper, true)
+    expectNoActiveOption(wrapper)
 
     await wrapper.setProps({ options: ['Apple', 'Banana'] })
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
+    expectNoActiveOption(wrapper)
 
-    const event = dispatchKeydown(input, 'ArrowDown')
+    const event = dispatchKeydown(input, key)
     expect(event.defaultPrevented).toBe(true)
     await nextTick()
 
-    expect(input.attributes('aria-expanded')).toBe('true')
-    expect(getListbox(wrapper).attributes('hidden')).toBeUndefined()
-    expectActiveOption(wrapper, 'Apple')
+    expectOpenList(wrapper, true)
+    expectActiveOption(wrapper, active)
   })
 
-  test('ArrowUp after options are added to an open empty list activates the last option', async () => {
+  test.each([
+    { key: 'ArrowDown', active: 'Apple' },
+    { key: 'ArrowUp', active: 'Banana' },
+  ])('$key on an open empty list followed by added options activates the matching option', async ({ key, active }) => {
     const wrapper = mountCombobox({ options: [], emptyText: 'No fruit' })
     const input = getInput(wrapper)
 
     await input.trigger('focus')
-    expect(input.attributes('aria-expanded')).toBe('true')
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
+    expectOpenList(wrapper, true)
 
-    await wrapper.setProps({ options: ['Apple', 'Banana'] })
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
-
-    const event = dispatchKeydown(input, 'ArrowUp')
-    expect(event.defaultPrevented).toBe(true)
-    await nextTick()
-
-    expect(input.attributes('aria-expanded')).toBe('true')
-    expect(getListbox(wrapper).attributes('hidden')).toBeUndefined()
-    expectActiveOption(wrapper, 'Banana')
-  })
-
-  test('ArrowDown on an open empty list followed by added options activates the first option', async () => {
-    const wrapper = mountCombobox({ options: [], emptyText: 'No fruit' })
-    const input = getInput(wrapper)
-
-    await input.trigger('focus')
-    expect(input.attributes('aria-expanded')).toBe('true')
-
-    dispatchKeydown(input, 'ArrowDown')
+    dispatchKeydown(input, key)
     await nextTick()
     expect(getOptionTexts(wrapper)).toEqual([])
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
-    expect(wrapper.findAll('li.it-combobox-option-active')).toHaveLength(0)
+    expectNoActiveOption(wrapper)
 
     await wrapper.setProps({ options: ['Apple', 'Banana'] })
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
+    expectNoActiveOption(wrapper)
 
-    const event = dispatchKeydown(input, 'ArrowDown')
+    const event = dispatchKeydown(input, key)
     expect(event.defaultPrevented).toBe(true)
     await nextTick()
 
-    expect(input.attributes('aria-expanded')).toBe('true')
-    expect(getListbox(wrapper).attributes('hidden')).toBeUndefined()
-    expectActiveOption(wrapper, 'Apple')
-  })
-
-  test('ArrowUp on an open empty list followed by added options activates the last option', async () => {
-    const wrapper = mountCombobox({ options: [], emptyText: 'No fruit' })
-    const input = getInput(wrapper)
-
-    await input.trigger('focus')
-    expect(input.attributes('aria-expanded')).toBe('true')
-
-    dispatchKeydown(input, 'ArrowUp')
-    await nextTick()
-    expect(getOptionTexts(wrapper)).toEqual([])
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
-    expect(wrapper.findAll('li.it-combobox-option-active')).toHaveLength(0)
-
-    await wrapper.setProps({ options: ['Apple', 'Banana'] })
-    expect(input.attributes('aria-activedescendant')).toBeUndefined()
-
-    const event = dispatchKeydown(input, 'ArrowUp')
-    expect(event.defaultPrevented).toBe(true)
-    await nextTick()
-
-    expect(input.attributes('aria-expanded')).toBe('true')
-    expect(getListbox(wrapper).attributes('hidden')).toBeUndefined()
-    expectActiveOption(wrapper, 'Banana')
+    expectOpenList(wrapper, true)
+    expectActiveOption(wrapper, active)
   })
 })

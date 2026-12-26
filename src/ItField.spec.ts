@@ -144,7 +144,11 @@ describe('ItField', () => {
   })
 
   test('renders the error as an alert paragraph with the htmlFor-based id', () => {
-    const wrapper = mountField({ label: 'Email', htmlFor: 'email-input', error: 'Enter a valid email' })
+    const wrapper = mountField({
+      label: 'Email',
+      htmlFor: 'email-input',
+      error: 'Enter a valid email',
+    })
 
     const alert = wrapper.get('[role="alert"]')
     expect(alert.element.tagName).toBe('P')
@@ -154,7 +158,11 @@ describe('ItField', () => {
   })
 
   test('renders only the hint paragraph with the htmlFor-based id when no error is given', () => {
-    const wrapper = mountField({ label: 'Email', htmlFor: 'email-input', hint: 'We never share it' })
+    const wrapper = mountField({
+      label: 'Email',
+      htmlFor: 'email-input',
+      hint: 'We never share it',
+    })
 
     const hint = wrapper.get('p.it-field-hint')
     expect(hint.text()).toBe('We never share it')
@@ -178,7 +186,10 @@ describe('ItField', () => {
   })
 
   test('renders the error with a generated control id when no htmlFor is given', () => {
-    const { wrapper, slotProps } = mountFieldWithScopedSlot({ label: 'Email', error: 'Enter a valid email' })
+    const { wrapper, slotProps } = mountFieldWithScopedSlot({
+      label: 'Email',
+      error: 'Enter a valid email',
+    })
 
     const controlId = slotProps().controlId
     expect(controlId).toBeTruthy()
@@ -197,40 +208,31 @@ describe('ItField', () => {
     expect(heading.find('.it-field-marker-optional').exists()).toBe(false)
   })
 
-  test('renders only the required marker when required is true', () => {
-    const wrapper = mountField({ label: 'Email', required: true })
+  test.each([
+    { kind: 'required', label: 'Required', props: { required: true } },
+    { kind: 'optional', label: 'Optional', props: { optional: true } },
+  ])('renders only the $kind marker when $kind is true', ({ kind, label, props }) => {
+    const wrapper = mountField({ label: 'Email', ...props })
 
     const heading = wrapper.get('.it-field-heading')
-    const markers = heading.findAll('.it-field-marker')
-    expect(markers).toHaveLength(1)
+    expect(heading.findAll('.it-field-marker')).toHaveLength(1)
 
-    const marker = heading.get('.it-field-marker-required')
+    const marker = heading.get(`.it-field-marker-${kind}`)
     expect(marker.element.tagName).toBe('SPAN')
     expect(marker.classes()).toContain('it-field-marker')
-    expect(marker.classes()).toContain('it-field-marker-required')
+    expect(marker.classes()).toContain(`it-field-marker-${kind}`)
     expect(marker.attributes('aria-hidden')).toBe('true')
-    expect(marker.text()).toBe('Required')
-    expect(heading.find('.it-field-marker-optional').exists()).toBe(false)
-  })
-
-  test('renders only the optional marker when optional is true', () => {
-    const wrapper = mountField({ label: 'Email', optional: true })
-
-    const heading = wrapper.get('.it-field-heading')
-    const markers = heading.findAll('.it-field-marker')
-    expect(markers).toHaveLength(1)
-
-    const marker = heading.get('.it-field-marker-optional')
-    expect(marker.element.tagName).toBe('SPAN')
-    expect(marker.classes()).toContain('it-field-marker')
-    expect(marker.classes()).toContain('it-field-marker-optional')
-    expect(marker.attributes('aria-hidden')).toBe('true')
-    expect(marker.text()).toBe('Optional')
-    expect(heading.find('.it-field-marker-required').exists()).toBe(false)
+    expect(marker.text()).toBe(label)
+    const other = kind === 'required' ? 'optional' : 'required'
+    expect(heading.find(`.it-field-marker-${other}`).exists()).toBe(false)
   })
 
   test('renders only the required marker when both required and optional are true', () => {
-    const wrapper = mountField({ label: 'Email', required: true, optional: true })
+    const wrapper = mountField({
+      label: 'Email',
+      required: true,
+      optional: true,
+    })
 
     const heading = wrapper.get('.it-field-heading')
     expect(heading.findAll('.it-field-marker')).toHaveLength(1)
@@ -261,7 +263,11 @@ describe('ItField', () => {
   })
 
   test('places the marker inside the heading without changing the label text', () => {
-    const wrapper = mountField({ label: 'Email address', htmlFor: 'email-input', required: true })
+    const wrapper = mountField({
+      label: 'Email address',
+      htmlFor: 'email-input',
+      required: true,
+    })
 
     const heading = wrapper.get('.it-field-heading')
     const labelNode = wrapper.get('label.it-field-label')
@@ -289,7 +295,10 @@ describe('ItField', () => {
   })
 
   test('provides default slot props derived from htmlFor, hint, error and required', () => {
-    const bare = mountFieldWithScopedSlot({ label: 'Email', htmlFor: 'email-input' })
+    const bare = mountFieldWithScopedSlot({
+      label: 'Email',
+      htmlFor: 'email-input',
+    })
     expect(bare.slotProps()).toMatchObject({
       controlId: 'email-input',
       describedby: undefined,
@@ -334,16 +343,18 @@ describe('ItField', () => {
     expect(bare.slotProps().describedby).toBeUndefined()
     expect(bare.wrapper.get('input').attributes('id')).toBe(bare.slotProps().controlId)
 
-    const withHint = mountFieldWithScopedSlot({ label: 'Email', hint: 'We never share it' })
-    expect(withHint.wrapper.get('.it-field-hint').attributes('id')).toBe(
-      `${withHint.slotProps().controlId}-hint`,
-    )
+    const withHint = mountFieldWithScopedSlot({
+      label: 'Email',
+      hint: 'We never share it',
+    })
+    expect(withHint.wrapper.get('.it-field-hint').attributes('id')).toBe(`${withHint.slotProps().controlId}-hint`)
     expect(withHint.slotProps().describedby).toBe(`${withHint.slotProps().controlId}-hint`)
 
-    const withError = mountFieldWithScopedSlot({ label: 'Email', error: 'Enter a valid email' })
-    expect(withError.wrapper.get('[role="alert"]').attributes('id')).toBe(
-      `${withError.slotProps().controlId}-error`,
-    )
+    const withError = mountFieldWithScopedSlot({
+      label: 'Email',
+      error: 'Enter a valid email',
+    })
+    expect(withError.wrapper.get('[role="alert"]').attributes('id')).toBe(`${withError.slotProps().controlId}-error`)
     expect(withError.slotProps().describedby).toBe(`${withError.slotProps().controlId}-error`)
     expect(withError.slotProps().invalid).toBe(true)
   })
@@ -459,7 +470,11 @@ describe('ItField', () => {
     expect(wrapper.emitted()).toEqual({})
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 
-    await wrapper.setProps({ label: 'Work email', required: true, optional: true })
+    await wrapper.setProps({
+      label: 'Work email',
+      required: true,
+      optional: true,
+    })
 
     expect(wrapper.emitted()).toEqual({})
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()

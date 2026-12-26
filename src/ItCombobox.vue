@@ -39,17 +39,11 @@ let hasBaseline = false
 const normalizedQuery = computed(() => filterQuery.value.trim().toLowerCase())
 
 const filteredOptions = computed(() =>
-  props.options.filter((option) =>
-    option.toLowerCase().includes(normalizedQuery.value),
-  ),
+  props.options.filter((option) => option.toLowerCase().includes(normalizedQuery.value)),
 )
 
 const showList = computed(
-  () =>
-    open.value &&
-    (filteredOptions.value.length > 0 ||
-      Boolean(props.emptyText) ||
-      Boolean(slots.empty)),
+  () => open.value && (filteredOptions.value.length > 0 || Boolean(props.emptyText) || Boolean(slots.empty)),
 )
 
 const activeOptionId = computed(() => {
@@ -71,9 +65,7 @@ function optionId(index: number) {
 
 function syncFilterToValue() {
   const value = model.value
-  const selectedIndex = value
-    ? props.options.findIndex((option) => option === value)
-    : -1
+  const selectedIndex = value ? props.options.indexOf(value) : -1
   filterQuery.value = value && selectedIndex < 0 ? value : ''
   return selectedIndex
 }
@@ -85,13 +77,7 @@ function closeList() {
   hasBaseline = false
 }
 
-function onFocus() {
-  if (props.disabled || open.value) return
-  open.value = true
-  activeIndex.value = syncFilterToValue()
-}
-
-function onInputClick() {
+function openList() {
   if (props.disabled || open.value) return
   open.value = true
   activeIndex.value = syncFilterToValue()
@@ -115,53 +101,64 @@ function selectOption(option: string) {
   closeList()
 }
 
+function openListFromClosed(direction: 'down' | 'up') {
+  syncFilterToValue()
+  const options = filteredOptions.value
+  open.value = true
+  activeIndex.value = direction === 'down' ? Math.min(0, options.length - 1) : options.length - 1
+}
+
+function moveActive(direction: 1 | -1) {
+  const options = filteredOptions.value
+  if (options.length === 0) return
+  if (direction === 1) activeIndex.value = (activeIndex.value + 1) % options.length
+  else activeIndex.value = activeIndex.value <= 0 ? options.length - 1 : activeIndex.value - 1
+}
+
+function onArrowDown() {
+  if (!open.value) {
+    openListFromClosed('down')
+    return
+  }
+  moveActive(1)
+}
+
+function onArrowUp() {
+  if (!open.value) {
+    openListFromClosed('up')
+    return
+  }
+  moveActive(-1)
+}
+
+function confirmActive() {
+  if (!open.value) return
+  const option = filteredOptions.value[activeIndex.value]
+  if (option !== undefined) selectOption(option)
+  else closeList()
+}
+
+function cancelEdit() {
+  if (!open.value) return
+  if (hasBaseline) model.value = editBaseline
+  closeList()
+}
+
 function onKeydown(event: KeyboardEvent) {
   if (props.disabled) return
 
   if (event.key === 'ArrowDown') {
     event.preventDefault()
-    if (!open.value) {
-      syncFilterToValue()
-      const options = filteredOptions.value
-      open.value = true
-      activeIndex.value = Math.min(0, options.length - 1)
-      return
-    }
-    const options = filteredOptions.value
-    if (options.length === 0) return
-    activeIndex.value = (activeIndex.value + 1) % options.length
-    return
-  }
-
-  if (event.key === 'ArrowUp') {
+    onArrowDown()
+  } else if (event.key === 'ArrowUp') {
     event.preventDefault()
-    if (!open.value) {
-      syncFilterToValue()
-      const options = filteredOptions.value
-      open.value = true
-      activeIndex.value = options.length - 1
-      return
-    }
-    const options = filteredOptions.value
-    if (options.length === 0) return
-    activeIndex.value = activeIndex.value <= 0 ? options.length - 1 : activeIndex.value - 1
-    return
-  }
-
-  if (event.key === 'Enter') {
-    if (!open.value) return
-    event.preventDefault()
-    const option = filteredOptions.value[activeIndex.value]
-    if (option !== undefined) selectOption(option)
-    else closeList()
-    return
-  }
-
-  if (event.key === 'Escape') {
-    if (!open.value) return
-    event.preventDefault()
-    if (hasBaseline) model.value = editBaseline
-    closeList()
+    onArrowUp()
+  } else if (event.key === 'Enter') {
+    if (open.value) event.preventDefault()
+    confirmActive()
+  } else if (event.key === 'Escape') {
+    if (open.value) event.preventDefault()
+    cancelEdit()
   }
 }
 
@@ -204,27 +201,26 @@ watch(
       :aria-invalid="props.invalid || undefined"
       autocomplete="off"
       @input="onInput"
-      @focus="onFocus"
-      @click="onInputClick"
+      @focus="openList"
+      @click="openList"
       @blur="closeList"
       @keydown="onKeydown"
     />
-    <ul
-      :id="listboxId"
-      class="it-listbox it-combobox-list"
-      role="listbox"
-      :hidden="!showList"
-    >
+    <ul :id="listboxId" class="it-listbox it-combobox-list" role="listbox" :hidden="!showList">
       <li
         v-for="(option, index) in filteredOptions"
         :id="optionId(index)"
         :key="option"
         role="option"
         class="it-listbox-option it-combobox-option"
-        :class="{ 'it-listbox-option-active it-combobox-option-active': index === activeIndex }"
+        :class="{
+          'it-listbox-option-active it-combobox-option-active': index === activeIndex,
+        }"
         :aria-selected="option === model ? 'true' : 'false'"
         @mousedown.prevent
         @click="selectOption(option)"
+        @keydown.enter.prevent="selectOption(option)"
+        @keydown.space.prevent="selectOption(option)"
       >
         <slot
           name="option"

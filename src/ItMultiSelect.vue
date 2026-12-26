@@ -62,9 +62,7 @@ const atMin = computed(() => model.value.length <= minCount.value)
 const atMax = computed(() => model.value.length >= maxCount.value)
 
 const listVisible = computed(
-  () =>
-    open.value &&
-    (props.options.length > 0 || Boolean(props.emptyText) || Boolean(slots.empty)),
+  () => open.value && (props.options.length > 0 || Boolean(props.emptyText) || Boolean(slots.empty)),
 )
 
 const activeOptionId = computed(() => {
@@ -87,14 +85,10 @@ const selectedSummary = computed(() => {
   return `${model.value.length} selected: ${model.value.join(', ')}`
 })
 
-const describedBy = computed(
-  () => [props.describedby, summaryId].filter(Boolean).join(' '),
-)
+const describedBy = computed(() => [props.describedby, summaryId].filter(Boolean).join(' '))
 
 const enabledIndices = computed(() =>
-  props.options
-    .map((option, index) => (isOptionDisabled(option) ? -1 : index))
-    .filter((index) => index >= 0),
+  props.options.map((option, index) => (isOptionDisabled(option) ? -1 : index)).filter((index) => index >= 0),
 )
 
 function optionId(index: number) {
@@ -134,8 +128,16 @@ function onTriggerClick() {
 
 function onBoxClick() {
   if (props.disabled) return
-  ;(trigger.value as HTMLButtonElement).focus()
+  const triggerElement = trigger.value as HTMLButtonElement
+  triggerElement.focus()
   if (!open.value) openList()
+}
+
+function onBoxKeydown(event: KeyboardEvent) {
+  if (event.target !== event.currentTarget) return
+  if (event.key !== 'Enter' && event.key !== ' ') return
+  event.preventDefault()
+  onBoxClick()
 }
 
 function toggleOption(option: string) {
@@ -157,8 +159,7 @@ function handleTypeahead(char: string) {
   const repeated = [...normalized].every((entry) => entry === normalized[0])
   const query = repeated ? normalized.charAt(0) : normalized
   const enabled = enabledIndices.value
-  const matches = (index: number) =>
-    (props.options[index] as string).toLowerCase().startsWith(query)
+  const matches = (index: number) => (props.options[index] as string).toLowerCase().startsWith(query)
 
   let match: number | undefined
   if (repeated) {
@@ -175,13 +176,11 @@ function handleTypeahead(char: string) {
 }
 
 function firstEnabledIndex(indices: number[]): number {
-  const first = indices[0]
-  return first === undefined ? -1 : first
+  return indices[0] ?? -1
 }
 
 function lastEnabledIndex(indices: number[]): number {
-  const last = indices[indices.length - 1]
-  return last === undefined ? -1 : last
+  return indices.at(-1) ?? -1
 }
 
 function removeValue(value: string, index: number) {
@@ -193,9 +192,7 @@ function removeValue(value: string, index: number) {
       return
     }
     const removeButtons = Array.from(
-      (root.value as HTMLElement).querySelectorAll<HTMLButtonElement>(
-        'button.it-multiselect-remove',
-      ),
+      (root.value as HTMLElement).querySelectorAll<HTMLButtonElement>('button.it-multiselect-remove'),
     )
     const target = removeButtons[Math.min(index, remaining - 1)] as HTMLButtonElement
     target.focus()
@@ -205,13 +202,35 @@ function removeValue(value: string, index: number) {
 function moveActive(indices: number[], direction: 1 | -1) {
   const position = indices.indexOf(activeIndex.value)
   if (position === -1) {
-    activeIndex.value =
-      direction === 1 ? firstEnabledIndex(indices) : lastEnabledIndex(indices)
+    activeIndex.value = direction === 1 ? firstEnabledIndex(indices) : lastEnabledIndex(indices)
     return
   }
-  activeIndex.value = indices[
-    (position + direction + indices.length) % indices.length
-  ] as number
+  activeIndex.value = indices[(position + direction + indices.length) % indices.length] as number
+}
+
+function stepActive(direction: 1 | -1) {
+  const indices = enabledIndices.value
+  if (!open.value) {
+    openList(direction === 1 ? firstEnabledIndex(indices) : lastEnabledIndex(indices))
+    return
+  }
+  moveActive(indices, direction)
+}
+
+function activateActiveOption() {
+  const indices = enabledIndices.value
+  if (!open.value) {
+    openList(firstEnabledIndex(indices))
+    return
+  }
+  const option = props.options[activeIndex.value]
+  if (option !== undefined && !isOptionDisabled(option)) toggleOption(option)
+}
+
+function onBackspace(event: KeyboardEvent) {
+  if (event.ctrlKey || event.metaKey || event.altKey || atMin.value) return
+  event.preventDefault()
+  model.value = model.value.slice(0, -1)
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -219,56 +238,33 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key.length > 1 || event.ctrlKey || event.metaKey || event.altKey) {
     resetTypeahead()
   }
-  const options = props.options
-  const indices = enabledIndices.value
 
-  if (event.key === 'ArrowDown') {
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
-    if (!open.value) {
-      openList(firstEnabledIndex(indices))
-      return
-    }
-    moveActive(indices, 1)
-    return
-  }
-
-  if (event.key === 'ArrowUp') {
-    event.preventDefault()
-    if (!open.value) {
-      openList(lastEnabledIndex(indices))
-      return
-    }
-    moveActive(indices, -1)
+    stepActive(event.key === 'ArrowDown' ? 1 : -1)
     return
   }
 
   if (event.key === 'Home' && open.value) {
     event.preventDefault()
-    activeIndex.value = firstEnabledIndex(indices)
+    activeIndex.value = firstEnabledIndex(enabledIndices.value)
     return
   }
 
   if (event.key === 'End' && open.value) {
     event.preventDefault()
-    activeIndex.value = lastEnabledIndex(indices)
+    activeIndex.value = lastEnabledIndex(enabledIndices.value)
     return
   }
 
   if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
-    if (!open.value) {
-      openList(firstEnabledIndex(indices))
-      return
-    }
-    const option = options[activeIndex.value]
-    if (option !== undefined && !isOptionDisabled(option)) toggleOption(option)
+    activateActiveOption()
     return
   }
 
   if (event.key === 'Backspace') {
-    if (event.ctrlKey || event.metaKey || event.altKey || atMin.value) return
-    event.preventDefault()
-    model.value = model.value.slice(0, -1)
+    onBackspace(event)
     return
   }
 
@@ -281,12 +277,7 @@ function onKeydown(event: KeyboardEvent) {
 
   if (event.key === 'Tab' && open.value) closeList()
 
-  if (
-    event.key.length === 1 &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.altKey
-  ) {
+  if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
     handleTypeahead(event.key)
   }
 }
@@ -313,10 +304,13 @@ watch(enabledIndices, (indices) => {
     class="it-multiselect"
     :class="[
       `it-multiselect-tag-${props.tagVariant}`,
-      { 'it-multiselect-open': open, 'it-multiselect-disabled': props.disabled },
+      {
+        'it-multiselect-open': open,
+        'it-multiselect-disabled': props.disabled,
+      },
     ]"
   >
-    <div :class="boxClasses" @click="onBoxClick">
+    <div :class="boxClasses" @click="onBoxClick" @keydown="onBoxKeydown">
       <ul v-if="model.length > 0" class="it-multiselect-tags">
         <li v-for="(value, index) in model" :key="value" class="it-multiselect-tag">
           <span class="it-multiselect-tag-label">{{ value }}</span>
@@ -395,6 +389,8 @@ watch(enabledIndices, (indices) => {
         :aria-disabled="isOptionDisabled(option) ? 'true' : undefined"
         @mousedown.prevent
         @click="toggleOption(option)"
+        @keydown.enter.prevent="toggleOption(option)"
+        @keydown.space.prevent="toggleOption(option)"
       >
         <span class="it-multiselect-mark" aria-hidden="true"></span>
         <span>

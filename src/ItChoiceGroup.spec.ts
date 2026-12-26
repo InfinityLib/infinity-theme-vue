@@ -38,6 +38,17 @@ const DEFAULT_CHOICES: readonly ChoiceChild[] = [
   { value: 'b', label: 'Option B' },
 ]
 
+const ABC_CHOICES: readonly ChoiceChild[] = [
+  { value: 'a', label: 'Option A' },
+  { value: 'b', label: 'Option B' },
+  { value: 'c', label: 'Option C' },
+]
+
+const ABC_DISABLED_CHOICES: readonly ChoiceChild[] = ABC_CHOICES.map((choice) => ({
+  ...choice,
+  disabled: true,
+}))
+
 function mountChoiceGroup(props: Partial<ChoiceGroupProps> = {}) {
   return mount(ItChoiceGroup, {
     props: { ...BASE_PROPS, ...props },
@@ -73,7 +84,10 @@ const DynamicChoiceGroup = defineComponent({
   props: {
     modelValue: { type: String, default: undefined },
     clearable: { type: Boolean, default: false },
-    choices: { type: Array as PropType<readonly DynamicChoice[]>, required: true },
+    choices: {
+      type: Array as PropType<readonly DynamicChoice[]>,
+      required: true,
+    },
   },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
@@ -116,15 +130,26 @@ const DynamicChoiceGroup = defineComponent({
 })
 
 function getColumnsVar(wrapper: ReturnType<typeof mountChoiceGroup>) {
-  return (wrapper.element as HTMLElement).style
-    .getPropertyValue('--it-choice-group-columns')
-    .trim()
+  return (wrapper.element as HTMLElement).style.getPropertyValue('--it-choice-group-columns').trim()
 }
 
 function getRowsVar(wrapper: ReturnType<typeof mountChoiceGroup>) {
-  return (wrapper.element as HTMLElement).style
-    .getPropertyValue('--it-choice-group-rows')
-    .trim()
+  return (wrapper.element as HTMLElement).style.getPropertyValue('--it-choice-group-rows').trim()
+}
+
+type RadioWrapper = {
+  findAll(selector: string): Array<{
+    element: Element
+    attributes(name: string): string | undefined
+  }>
+}
+
+function expectOnlyChecked(wrapper: RadioWrapper, expected: string[]) {
+  const checked = wrapper
+    .findAll('input[type="radio"]')
+    .filter((input) => (input.element as HTMLInputElement).checked)
+    .map((input) => input.attributes('value'))
+  expect(checked).toEqual(expected)
 }
 
 describe('ItChoiceGroup', () => {
@@ -172,12 +197,20 @@ describe('ItChoiceGroup', () => {
     expect(wrapper.attributes('aria-invalid')).toBeUndefined()
     expect(wrapper.attributes('aria-describedby')).toBeUndefined()
 
-    await wrapper.setProps({ required: true, invalid: true, describedby: 'plan-help' })
+    await wrapper.setProps({
+      required: true,
+      invalid: true,
+      describedby: 'plan-help',
+    })
     expect(wrapper.attributes('aria-required')).toBe('true')
     expect(wrapper.attributes('aria-invalid')).toBe('true')
     expect(wrapper.attributes('aria-describedby')).toBe('plan-help')
 
-    await wrapper.setProps({ required: false, invalid: false, describedby: undefined })
+    await wrapper.setProps({
+      required: false,
+      invalid: false,
+      describedby: undefined,
+    })
     expect(wrapper.attributes('aria-required')).toBeUndefined()
     expect(wrapper.attributes('aria-invalid')).toBeUndefined()
     expect(wrapper.attributes('aria-describedby')).toBeUndefined()
@@ -373,10 +406,7 @@ describe('ItChoiceGroup', () => {
     const wrapper = mount(ItChoiceGroup, {
       props: BASE_PROPS,
       slots: {
-        default: () => [
-          h('span', { class: 'slot-first' }, 'First'),
-          h('span', { class: 'slot-second' }, 'Second'),
-        ],
+        default: () => [h('span', { class: 'slot-first' }, 'First'), h('span', { class: 'slot-second' }, 'Second')],
       },
     })
 
@@ -387,9 +417,7 @@ describe('ItChoiceGroup', () => {
     expect(wrapper.element.contains(second.element)).toBe(true)
     expect(first.text()).toBe('First')
     expect(second.text()).toBe('Second')
-    expect(
-      first.element.compareDocumentPosition(second.element) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
+    expect(first.element.compareDocumentPosition(second.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   test('passes id and extra class attributes through to the root div', () => {
@@ -508,17 +536,11 @@ describe('ItChoiceGroup', () => {
   })
 
   test('selects the first enabled choice and emits it on mount when clearable is false and modelValue is omitted', async () => {
-    const wrapper = mountChoiceGroupWithChoices({}, [
-      { value: 'a', label: 'Option A' },
-      { value: 'b', label: 'Option B' },
-      { value: 'c', label: 'Option C' },
-    ])
+    const wrapper = mountChoiceGroupWithChoices({}, ABC_CHOICES)
 
     await nextTick()
 
-    expect((wrapper.get('input[value="a"]').element as HTMLInputElement).checked).toBe(true)
-    expect((wrapper.get('input[value="b"]').element as HTMLInputElement).checked).toBe(false)
-    expect((wrapper.get('input[value="c"]').element as HTMLInputElement).checked).toBe(false)
+    expectOnlyChecked(wrapper, ['a'])
     expect(wrapper.emitted('update:modelValue')).toEqual([['a']])
   })
 
@@ -531,63 +553,39 @@ describe('ItChoiceGroup', () => {
 
     await nextTick()
 
-    expect((wrapper.get('input[value="a"]').element as HTMLInputElement).checked).toBe(false)
-    expect((wrapper.get('input[value="b"]').element as HTMLInputElement).checked).toBe(true)
-    expect((wrapper.get('input[value="c"]').element as HTMLInputElement).checked).toBe(false)
+    expectOnlyChecked(wrapper, ['b'])
     expect(wrapper.emitted('update:modelValue')).toEqual([['b']])
   })
 
   test('leaves all radios unchecked and emits nothing when every child is disabled and modelValue is omitted', async () => {
-    const wrapper = mountChoiceGroupWithChoices({}, [
-      { value: 'a', label: 'Option A', disabled: true },
-      { value: 'b', label: 'Option B', disabled: true },
-      { value: 'c', label: 'Option C', disabled: true },
-    ])
+    const wrapper = mountChoiceGroupWithChoices({}, ABC_DISABLED_CHOICES)
 
     await nextTick()
 
-    for (const input of wrapper.findAll('input[type="radio"]')) {
-      expect((input.element as HTMLInputElement).checked).toBe(false)
-    }
+    expectOnlyChecked(wrapper, [])
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
   test('keeps the matching child checked and emits nothing on mount when modelValue matches', async () => {
-    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'b' }, [
-      { value: 'a', label: 'Option A' },
-      { value: 'b', label: 'Option B' },
-      { value: 'c', label: 'Option C' },
-    ])
+    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'b' }, ABC_CHOICES)
 
     await nextTick()
 
-    expect((wrapper.get('input[value="a"]').element as HTMLInputElement).checked).toBe(false)
-    expect((wrapper.get('input[value="b"]').element as HTMLInputElement).checked).toBe(true)
-    expect((wrapper.get('input[value="c"]').element as HTMLInputElement).checked).toBe(false)
+    expectOnlyChecked(wrapper, ['b'])
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
   test('selects and emits the first enabled choice when modelValue matches no child', async () => {
-    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'missing' }, [
-      { value: 'a', label: 'Option A' },
-      { value: 'b', label: 'Option B' },
-      { value: 'c', label: 'Option C' },
-    ])
+    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'missing' }, ABC_CHOICES)
 
     await nextTick()
 
-    expect((wrapper.get('input[value="a"]').element as HTMLInputElement).checked).toBe(true)
-    expect((wrapper.get('input[value="b"]').element as HTMLInputElement).checked).toBe(false)
-    expect((wrapper.get('input[value="c"]').element as HTMLInputElement).checked).toBe(false)
+    expectOnlyChecked(wrapper, ['a'])
     expect(wrapper.emitted('update:modelValue')).toEqual([['a']])
   })
 
   test('clicking the already checked radio keeps it selected and emits nothing when clearable is false', async () => {
-    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'a' }, [
-      { value: 'a', label: 'Option A' },
-      { value: 'b', label: 'Option B' },
-      { value: 'c', label: 'Option C' },
-    ])
+    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'a' }, ABC_CHOICES)
 
     const input = wrapper.get('input[value="a"]')
     expect((input.element as HTMLInputElement).checked).toBe(true)
@@ -599,44 +597,28 @@ describe('ItChoiceGroup', () => {
   })
 
   test('reselects the first enabled choice when modelValue becomes undefined while clearable is false', async () => {
-    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'b' }, [
-      { value: 'a', label: 'Option A' },
-      { value: 'b', label: 'Option B' },
-      { value: 'c', label: 'Option C' },
-    ])
+    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'b' }, ABC_CHOICES)
 
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 
     await wrapper.setProps({ modelValue: undefined })
     await nextTick()
 
-    expect((wrapper.get('input[value="a"]').element as HTMLInputElement).checked).toBe(true)
-    expect((wrapper.get('input[value="b"]').element as HTMLInputElement).checked).toBe(false)
-    expect((wrapper.get('input[value="c"]').element as HTMLInputElement).checked).toBe(false)
+    expectOnlyChecked(wrapper, ['a'])
     expect(wrapper.emitted('update:modelValue')).toEqual([['a']])
   })
 
   test('leaves all radios unchecked and emits nothing on mount when clearable is true and modelValue is omitted', async () => {
-    const wrapper = mountChoiceGroupWithChoices({ clearable: true }, [
-      { value: 'a', label: 'Option A' },
-      { value: 'b', label: 'Option B' },
-      { value: 'c', label: 'Option C' },
-    ])
+    const wrapper = mountChoiceGroupWithChoices({ clearable: true }, ABC_CHOICES)
 
     await nextTick()
 
-    for (const input of wrapper.findAll('input[type="radio"]')) {
-      expect((input.element as HTMLInputElement).checked).toBe(false)
-    }
+    expectOnlyChecked(wrapper, [])
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
   test('clicking the checked radio emits undefined when clearable is true', async () => {
-    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'a', clearable: true }, [
-      { value: 'a', label: 'Option A' },
-      { value: 'b', label: 'Option B' },
-      { value: 'c', label: 'Option C' },
-    ])
+    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'a', clearable: true }, ABC_CHOICES)
 
     const input = wrapper.get('input[value="a"]')
     expect((input.element as HTMLInputElement).checked).toBe(true)
@@ -683,9 +665,7 @@ describe('ItChoiceGroup', () => {
 
     await nextTick()
 
-    for (const input of wrapper.findAll('input[type="radio"]')) {
-      expect((input.element as HTMLInputElement).checked).toBe(false)
-    }
+    expectOnlyChecked(wrapper, [])
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
@@ -697,9 +677,7 @@ describe('ItChoiceGroup', () => {
 
     await nextTick()
 
-    for (const input of wrapper.findAll('input[type="radio"]')) {
-      expect((input.element as HTMLInputElement).checked).toBe(false)
-    }
+    expectOnlyChecked(wrapper, [])
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
@@ -719,11 +697,7 @@ describe('ItChoiceGroup', () => {
   })
 
   test('changing clearable from true to false with no selection selects and emits the first enabled choice', async () => {
-    const wrapper = mountChoiceGroupWithChoices({ clearable: true }, [
-      { value: 'a', label: 'Option A' },
-      { value: 'b', label: 'Option B' },
-      { value: 'c', label: 'Option C' },
-    ])
+    const wrapper = mountChoiceGroupWithChoices({ clearable: true }, ABC_CHOICES)
 
     await nextTick()
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
@@ -731,18 +705,12 @@ describe('ItChoiceGroup', () => {
     await wrapper.setProps({ clearable: false })
     await nextTick()
 
-    expect((wrapper.get('input[value="a"]').element as HTMLInputElement).checked).toBe(true)
-    expect((wrapper.get('input[value="b"]').element as HTMLInputElement).checked).toBe(false)
-    expect((wrapper.get('input[value="c"]').element as HTMLInputElement).checked).toBe(false)
+    expectOnlyChecked(wrapper, ['a'])
     expect(wrapper.emitted('update:modelValue')).toEqual([['a']])
   })
 
   test('changing clearable from false to true does not clear an existing valid selection', async () => {
-    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'a' }, [
-      { value: 'a', label: 'Option A' },
-      { value: 'b', label: 'Option B' },
-      { value: 'c', label: 'Option C' },
-    ])
+    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'a' }, ABC_CHOICES)
 
     await nextTick()
     expect((wrapper.get('input[value="a"]').element as HTMLInputElement).checked).toBe(true)
@@ -751,9 +719,7 @@ describe('ItChoiceGroup', () => {
     await wrapper.setProps({ clearable: true })
     await nextTick()
 
-    expect((wrapper.get('input[value="a"]').element as HTMLInputElement).checked).toBe(true)
-    expect((wrapper.get('input[value="b"]').element as HTMLInputElement).checked).toBe(false)
-    expect((wrapper.get('input[value="c"]').element as HTMLInputElement).checked).toBe(false)
+    expectOnlyChecked(wrapper, ['a'])
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
@@ -819,7 +785,9 @@ describe('ItChoiceGroup', () => {
 
   test('an empty group with no clearable emits nothing and does not crash', async () => {
     const omitted = mount(ItChoiceGroup, { props: BASE_PROPS })
-    const notClearable = mount(ItChoiceGroup, { props: { ...BASE_PROPS, clearable: false } })
+    const notClearable = mount(ItChoiceGroup, {
+      props: { ...BASE_PROPS, clearable: false },
+    })
 
     try {
       await nextTick()
@@ -832,95 +800,55 @@ describe('ItChoiceGroup', () => {
   })
 
   test('leaves all radios unchecked and emits nothing when modelValue is unknown and all children are disabled', async () => {
-    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'unknown' }, [
-      { value: 'a', label: 'Option A', disabled: true },
-      { value: 'b', label: 'Option B', disabled: true },
-      { value: 'c', label: 'Option C', disabled: true },
-    ])
+    const wrapper = mountChoiceGroupWithChoices({ modelValue: 'unknown' }, ABC_DISABLED_CHOICES)
 
     await nextTick()
 
-    for (const input of wrapper.findAll('input[type="radio"]')) {
-      expect((input.element as HTMLInputElement).checked).toBe(false)
-    }
+    expectOnlyChecked(wrapper, [])
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
-  test('clicking an unselected choice in a clearable group selects it and does not clear it after a microtask', async () => {
-    const wrapper = mount(DynamicChoiceGroup, {
-      props: {
-        modelValue: 'a',
-        clearable: true,
-        choices: [
-          { value: 'a', label: 'Option A' },
-          { value: 'b', label: 'Option B' },
-        ],
-      },
-      attachTo: document.body,
-    })
+  test.each([
+    { name: 'a clearable group', clearable: true, childClearable: undefined },
+    { name: 'a clearable child', clearable: false, childClearable: true },
+  ])(
+    'clicking an unselected choice in $name selects it and does not clear it after a microtask',
+    async ({ clearable, childClearable }) => {
+      const wrapper = mount(DynamicChoiceGroup, {
+        props: {
+          modelValue: 'a',
+          clearable,
+          choices: [
+            { value: 'a', label: 'Option A' },
+            { value: 'b', label: 'Option B', clearable: childClearable },
+          ],
+        },
+        attachTo: document.body,
+      })
 
-    try {
-      await nextTick()
-      expect((wrapper.get('input[value="a"]').element as HTMLInputElement).checked).toBe(true)
-      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      try {
+        await nextTick()
+        expectOnlyChecked(wrapper, ['a'])
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 
-      await wrapper.get('input[value="b"]').trigger('click')
-      await nextTick()
-      await Promise.resolve()
+        await wrapper.get('input[value="b"]').trigger('click')
+        await nextTick()
+        await Promise.resolve()
 
-      expect((wrapper.get('input[value="b"]').element as HTMLInputElement).checked).toBe(true)
-      expect(wrapper.emitted('update:modelValue')).toEqual([['b']])
+        expectOnlyChecked(wrapper, ['b'])
+        expect(wrapper.emitted('update:modelValue')).toEqual([['b']])
 
-      await wrapper.get('input[value="b"]').trigger('click')
-      await nextTick()
-      await Promise.resolve()
+        await wrapper.get('input[value="b"]').trigger('click')
+        await nextTick()
+        await Promise.resolve()
 
-      expect(wrapper.emitted('update:modelValue')).toEqual([['b'], [undefined]])
-      for (const input of wrapper.findAll('input[type="radio"]')) {
-        expect((input.element as HTMLInputElement).checked).toBe(false)
+        expect(wrapper.emitted('update:modelValue')).toEqual([['b'], [undefined]])
+        expectOnlyChecked(wrapper, [])
+      } finally {
+        wrapper.unmount()
       }
-    } finally {
-      wrapper.unmount()
-    }
-  })
-
-  test('clicking an unselected choice with a clearable child selects it and does not clear it after a microtask', async () => {
-    const wrapper = mount(DynamicChoiceGroup, {
-      props: {
-        modelValue: 'a',
-        clearable: false,
-        choices: [
-          { value: 'a', label: 'Option A' },
-          { value: 'b', label: 'Option B', clearable: true },
-        ],
-      },
-      attachTo: document.body,
-    })
-
-    try {
-      await nextTick()
-      expect((wrapper.get('input[value="a"]').element as HTMLInputElement).checked).toBe(true)
-      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-
-      await wrapper.get('input[value="b"]').trigger('click')
-      await nextTick()
-      await Promise.resolve()
-
-      expect((wrapper.get('input[value="b"]').element as HTMLInputElement).checked).toBe(true)
-      expect(wrapper.emitted('update:modelValue')).toEqual([['b']])
-
-      await wrapper.get('input[value="b"]').trigger('click')
-      await nextTick()
-      await Promise.resolve()
-
-      expect(wrapper.emitted('update:modelValue')).toEqual([['b'], [undefined]])
-      for (const input of wrapper.findAll('input[type="radio"]')) {
-        expect((input.element as HTMLInputElement).checked).toBe(false)
-      }
-    } finally {
-      wrapper.unmount()
-    }
-  })
+    },
+  )
 
   test('unmounting the only clearable child allows auto-selection to resume', async () => {
     const wrapper = mount(DynamicChoiceGroup, {
@@ -935,9 +863,7 @@ describe('ItChoiceGroup', () => {
     try {
       await nextTick()
       expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-      for (const input of wrapper.findAll('input[type="radio"]')) {
-        expect((input.element as HTMLInputElement).checked).toBe(false)
-      }
+      expectOnlyChecked(wrapper, [])
 
       await wrapper.setProps({ choices: [{ value: 'b', label: 'Option B' }] })
       await nextTick()

@@ -24,8 +24,40 @@ type InputProps = {
   modelValue?: string | number
 }
 
+const ALL_CONSTRAINTS = {
+  readonly: true,
+  required: true,
+  min: 1,
+  max: 10,
+  step: 2,
+  minlength: 2,
+  maxlength: 8,
+  pattern: '[A-Z]{3}',
+} as const
+
+const EMPTY_CONSTRAINTS = {
+  readonly: false,
+  required: false,
+  min: undefined,
+  max: undefined,
+  step: undefined,
+  minlength: undefined,
+  maxlength: undefined,
+  pattern: undefined,
+} as const
+
 function mountInput(props: InputProps = {}) {
   return mount(ItInput, { props })
+}
+
+function expectConstraintAttributes(
+  wrapper: ReturnType<typeof mountInput>,
+  expected: Record<string, string> | undefined,
+) {
+  const attributes = ['min', 'max', 'step', 'minlength', 'maxlength', 'pattern']
+  for (const attribute of attributes) {
+    expect(wrapper.attributes(attribute)).toBe(expected?.[attribute])
+  }
 }
 
 describe('ItInput', () => {
@@ -123,16 +155,7 @@ describe('ItInput', () => {
     const wrapper = mountInput()
     const withFalseFlags = mountInput({ readonly: false, required: false })
 
-    for (const attribute of [
-      'readonly',
-      'required',
-      'min',
-      'max',
-      'step',
-      'minlength',
-      'maxlength',
-      'pattern',
-    ]) {
+    for (const attribute of ['readonly', 'required', 'min', 'max', 'step', 'minlength', 'maxlength', 'pattern']) {
       expect(wrapper.attributes(attribute)).toBeUndefined()
       expect(withFalseFlags.attributes(attribute)).toBeUndefined()
     }
@@ -196,36 +219,20 @@ describe('ItInput', () => {
   test('updates constraint and flag attributes through setProps', async () => {
     const wrapper = mountInput()
 
-    await wrapper.setProps({
-      readonly: true,
-      required: true,
-      min: 1,
-      max: 10,
-      step: 2,
-      minlength: 2,
-      maxlength: 8,
-      pattern: '[A-Z]{3}',
-    })
+    await wrapper.setProps({ ...ALL_CONSTRAINTS })
 
     expect(wrapper.attributes('readonly')).toBeDefined()
     expect(wrapper.attributes('required')).toBeDefined()
-    expect(wrapper.attributes('min')).toBe('1')
-    expect(wrapper.attributes('max')).toBe('10')
-    expect(wrapper.attributes('step')).toBe('2')
-    expect(wrapper.attributes('minlength')).toBe('2')
-    expect(wrapper.attributes('maxlength')).toBe('8')
-    expect(wrapper.attributes('pattern')).toBe('[A-Z]{3}')
-
-    await wrapper.setProps({
-      readonly: false,
-      required: false,
-      min: undefined,
-      max: undefined,
-      step: undefined,
-      minlength: undefined,
-      maxlength: undefined,
-      pattern: undefined,
+    expectConstraintAttributes(wrapper, {
+      min: '1',
+      max: '10',
+      step: '2',
+      minlength: '2',
+      maxlength: '8',
+      pattern: '[A-Z]{3}',
     })
+
+    await wrapper.setProps({ ...EMPTY_CONSTRAINTS })
 
     expect(wrapper.attributes('readonly')).toBeUndefined()
     expect(wrapper.attributes('required')).toBeUndefined()
@@ -294,37 +301,21 @@ describe('ItInput', () => {
     expect(wrapper.classes()).toContain('custom-input')
     expect(wrapper.attributes('readonly')).toBeDefined()
     expect(wrapper.attributes('required')).toBeDefined()
-    expect(wrapper.attributes('min')).toBe('1')
-    expect(wrapper.attributes('max')).toBe('10')
-    expect(wrapper.attributes('step')).toBe('2')
-    expect(wrapper.attributes('minlength')).toBe('1')
-    expect(wrapper.attributes('maxlength')).toBe('3')
-    expect(wrapper.attributes('pattern')).toBe('[0-9]{3}')
+    expectConstraintAttributes(wrapper, {
+      min: '1',
+      max: '10',
+      step: '2',
+      minlength: '1',
+      maxlength: '3',
+      pattern: '[0-9]{3}',
+    })
   })
 
   test('changing constraint and flag props alone does not emit update:modelValue', async () => {
     const wrapper = mountInput()
 
-    await wrapper.setProps({
-      readonly: true,
-      required: true,
-      min: 1,
-      max: 10,
-      step: 2,
-      minlength: 2,
-      maxlength: 8,
-      pattern: '[A-Z]{3}',
-    })
-    await wrapper.setProps({
-      readonly: false,
-      required: false,
-      min: undefined,
-      max: undefined,
-      step: undefined,
-      minlength: undefined,
-      maxlength: undefined,
-      pattern: undefined,
-    })
+    await wrapper.setProps({ ...ALL_CONSTRAINTS })
+    await wrapper.setProps({ ...EMPTY_CONSTRAINTS })
 
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })

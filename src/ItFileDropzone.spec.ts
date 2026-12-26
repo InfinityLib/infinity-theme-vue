@@ -3,6 +3,7 @@ import type { DOMWrapper } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { describe, expect, test } from 'vitest'
 
+import { captureValueAssignmentsDuringMount, trackInputValueAssignments } from '../tests/helpers'
 import ItFileDropzone from './ItFileDropzone.vue'
 
 type FileDropzoneProps = {
@@ -26,10 +27,7 @@ type FileDropzoneMountOptions = {
 const DEFAULT_LABEL = 'Upload files'
 const DEFAULT_TITLE = 'Drop files here or click to browse'
 
-function mountFileDropzone(
-  props: Partial<FileDropzoneProps> = {},
-  mountOptions: FileDropzoneMountOptions = {},
-) {
+function mountFileDropzone(props: Partial<FileDropzoneProps> = {}, mountOptions: FileDropzoneMountOptions = {}) {
   return mount(ItFileDropzone, {
     props: { label: DEFAULT_LABEL, ...props },
     ...mountOptions,
@@ -57,51 +55,6 @@ function setInputFiles(input: DOMWrapper<Element>, files: File[] | null) {
   })
 }
 
-function trackInputValueAssignments(input: HTMLInputElement) {
-  const assignments: string[] = []
-  let currentValue = input.value
-
-  Object.defineProperty(input, 'value', {
-    configurable: true,
-    get() {
-      return currentValue
-    },
-    set(value: string) {
-      assignments.push(value)
-      currentValue = value
-    },
-  })
-
-  return assignments
-}
-
-function captureValueAssignmentsDuringMount(mountComponent: () => void) {
-  const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
-  const originalGet = descriptor?.get
-  const originalSet = descriptor?.set
-  if (!descriptor || !originalGet || !originalSet) {
-    throw new Error('Expected HTMLInputElement value accessor')
-  }
-
-  const assignments: string[] = []
-  Object.defineProperty(HTMLInputElement.prototype, 'value', {
-    configurable: true,
-    get: originalGet,
-    set(value: string) {
-      assignments.push(value)
-      originalSet.call(this, value)
-    },
-  })
-
-  try {
-    mountComponent()
-  } finally {
-    Object.defineProperty(HTMLInputElement.prototype, 'value', descriptor)
-  }
-
-  return assignments
-}
-
 async function selectFiles(wrapper: FileDropzoneWrapper, files: File[] | null) {
   const input = getInput(wrapper)
   setInputFiles(input, files)
@@ -109,9 +62,7 @@ async function selectFiles(wrapper: FileDropzoneWrapper, files: File[] | null) {
 }
 
 function makeFiles(...entries: Array<[name: string, content: string]>) {
-  return entries.map(
-    ([name, content]) => new File([content], name, { type: 'text/plain' }),
-  )
+  return entries.map(([name, content]) => new File([content], name, { type: 'text/plain' }))
 }
 
 function createDragEvent(type: string, files: File[] | null) {
@@ -124,11 +75,7 @@ function createDragEvent(type: string, files: File[] | null) {
   return event
 }
 
-async function dispatchDrag(
-  wrapper: FileDropzoneWrapper,
-  type: string,
-  files: File[] | null = [],
-) {
+async function dispatchDrag(wrapper: FileDropzoneWrapper, type: string, files: File[] | null = []) {
   const event = createDragEvent(type, files)
   wrapper.element.dispatchEvent(event)
   await nextTick()
@@ -275,9 +222,7 @@ describe('ItFileDropzone', () => {
     const wrapper = mountFileDropzone({
       modelValue: makeFiles(['existing.pdf', 'existing']),
     })
-    const assignments = trackInputValueAssignments(
-      getInput(wrapper).element as HTMLInputElement,
-    )
+    const assignments = trackInputValueAssignments(getInput(wrapper).element as HTMLInputElement)
 
     await wrapper.setProps({ modelValue: [] })
 
@@ -286,9 +231,7 @@ describe('ItFileDropzone', () => {
 
   test('does not assign the native input value when modelValue changes from empty to files', async () => {
     const wrapper = mountFileDropzone({ modelValue: [] })
-    const assignments = trackInputValueAssignments(
-      getInput(wrapper).element as HTMLInputElement,
-    )
+    const assignments = trackInputValueAssignments(getInput(wrapper).element as HTMLInputElement)
     const files = makeFiles(['new.pdf', 'new'])
 
     await wrapper.setProps({ modelValue: files })
@@ -333,7 +276,7 @@ describe('ItFileDropzone', () => {
     const summary = wrapper.find('.it-file-dropzone-files')
     expect(summary.exists()).toBe(true)
     expect(summary.text()).toBe('report.pdf')
-    expect(summary.attributes('role')).toBe('status')
+    expect(summary.element.tagName).toBe('OUTPUT')
   })
 
   test('selecting multiple files emits all of them and shows the summary', async () => {
@@ -510,10 +453,7 @@ describe('ItFileDropzone', () => {
     }
 
     const globalScope = globalThis as unknown as { DataTransfer: unknown }
-    const windowScope =
-      typeof window === 'undefined'
-        ? undefined
-        : (window as unknown as { DataTransfer: unknown })
+    const windowScope = typeof window === 'undefined' ? undefined : (window as unknown as { DataTransfer: unknown })
     const originalGlobalDataTransfer = globalScope.DataTransfer
     const originalWindowDataTransfer = windowScope?.DataTransfer
 
@@ -557,7 +497,10 @@ describe('ItFileDropzone', () => {
     await dispatchDrag(wrapper, 'drop', null)
     expect(wrapper.classes()).not.toContain('it-file-dropzone-dragover')
 
-    const nullFilesEvent = new Event('drop', { bubbles: true, cancelable: true })
+    const nullFilesEvent = new Event('drop', {
+      bubbles: true,
+      cancelable: true,
+    })
     Object.defineProperty(nullFilesEvent, 'dataTransfer', {
       value: { files: null },
     })

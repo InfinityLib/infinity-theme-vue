@@ -78,8 +78,11 @@ function onDrop(event: DragEvent) {
 
   try {
     const transfer = new DataTransfer()
-    for (const file of files) transfer.items.add(file)
-    ;(input.value as HTMLInputElement).files = transfer.files
+    for (const file of files) {
+      transfer.items.add(file)
+    }
+    const inputElement = input.value as HTMLInputElement
+    inputElement.files = transfer.files
   } catch {
     // Some browsers or test environments refuse programmatic files.
   }
@@ -133,9 +136,9 @@ function onDrop(event: DragEvent) {
     <span class="it-file-dropzone-body">
       <span class="it-file-dropzone-title">{{ props.title }}</span>
       <span v-if="props.hint" :id="hintId" class="it-file-dropzone-hint">{{ props.hint }}</span>
-      <span v-if="fileSummary" class="it-file-dropzone-files" role="status">
+      <output v-if="fileSummary" class="it-file-dropzone-files">
         {{ fileSummary }}
-      </span>
+      </output>
     </span>
   </label>
 </template>

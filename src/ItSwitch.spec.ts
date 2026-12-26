@@ -34,6 +34,7 @@ describe('ItSwitch', () => {
     const input = wrapper.get('input')
     expect(input.attributes('type')).toBe('checkbox')
     expect(input.attributes('role')).toBe('switch')
+    expect(input.attributes('aria-checked')).toBe('false')
     expect(input.classes()).toContain('it-switch-control')
     expect((input.element as HTMLInputElement).checked).toBe(false)
   })

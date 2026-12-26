@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 
+import { expectClassSwap, expectExclusiveClass } from '../tests/helpers'
+
 import ItSpinner from './ItSpinner.vue'
 
 const VARIANTS = ['accent', 'neutral', 'success', 'warning', 'danger', 'current'] as const
@@ -31,37 +33,22 @@ describe('ItSpinner', () => {
 
   test('applies no variant class other than accent by default', () => {
     const wrapper = mountSpinner()
-
-    for (const other of VARIANTS) {
-      if (other !== 'accent') {
-        expect(wrapper.classes(), `default variant vs ${other}`).not.toContain(`it-spinner-${other}`)
-      }
-    }
+    const others = VARIANTS.map((variant) => `it-spinner-${variant}`).filter((name) => name !== 'it-spinner-accent')
+    for (const className of others) expect(wrapper.classes()).not.toContain(className)
   })
 
   test.each(VARIANTS)('applies the variant class for %s and no other variant', (variant) => {
     const wrapper = mountSpinner({ variant })
-
-    expect(wrapper.classes()).toContain(`it-spinner-${variant}`)
-    for (const other of VARIANTS) {
-      if (other !== variant) {
-        expect(wrapper.classes(), `variant ${variant} vs ${other}`).not.toContain(`it-spinner-${other}`)
-      }
-    }
+    expectExclusiveClass(
+      wrapper,
+      `it-spinner-${variant}`,
+      VARIANTS.map((candidate) => `it-spinner-${candidate}`),
+    )
   })
 
   test('updating variant with setProps replaces the variant class', async () => {
     const wrapper = mountSpinner({ variant: 'accent' })
-
-    expect(wrapper.classes()).toContain('it-spinner-accent')
-
-    await wrapper.setProps({ variant: 'danger' })
-    expect(wrapper.classes()).toContain('it-spinner-danger')
-    expect(wrapper.classes()).not.toContain('it-spinner-accent')
-
-    await wrapper.setProps({ variant: 'current' })
-    expect(wrapper.classes()).toContain('it-spinner-current')
-    expect(wrapper.classes()).not.toContain('it-spinner-danger')
+    await expectClassSwap(wrapper, 'variant', 'it-spinner', ['accent', 'danger', 'current'])
   })
 
   test('applies no size class other than md by default', () => {
@@ -76,27 +63,16 @@ describe('ItSpinner', () => {
 
   test.each(SIZES)('applies the size class for %s and no other size', (size) => {
     const wrapper = mountSpinner({ size })
-
-    expect(wrapper.classes()).toContain(`it-spinner-${size}`)
-    for (const other of SIZES) {
-      if (other !== size) {
-        expect(wrapper.classes(), `size ${size} vs ${other}`).not.toContain(`it-spinner-${other}`)
-      }
-    }
+    expectExclusiveClass(
+      wrapper,
+      `it-spinner-${size}`,
+      SIZES.map((candidate) => `it-spinner-${candidate}`),
+    )
   })
 
   test('updating size with setProps replaces the size class', async () => {
     const wrapper = mountSpinner({ size: 'md' })
-
-    expect(wrapper.classes()).toContain('it-spinner-md')
-
-    await wrapper.setProps({ size: 'lg' })
-    expect(wrapper.classes()).toContain('it-spinner-lg')
-    expect(wrapper.classes()).not.toContain('it-spinner-md')
-
-    await wrapper.setProps({ size: 'sm' })
-    expect(wrapper.classes()).toContain('it-spinner-sm')
-    expect(wrapper.classes()).not.toContain('it-spinner-lg')
+    await expectClassSwap(wrapper, 'size', 'it-spinner', ['md', 'lg', 'sm'])
   })
 
   test('applies the circle shape class by default and not the square shape class', () => {
@@ -108,32 +84,24 @@ describe('ItSpinner', () => {
 
   test.each(SHAPES)('applies the shape class for %s and no other shape', (shape) => {
     const wrapper = mountSpinner({ shape })
-
-    expect(wrapper.classes()).toContain(`it-spinner-${shape}`)
-    for (const other of SHAPES) {
-      if (other !== shape) {
-        expect(wrapper.classes(), `shape ${shape} vs ${other}`).not.toContain(`it-spinner-${other}`)
-      }
-    }
+    expectExclusiveClass(
+      wrapper,
+      `it-spinner-${shape}`,
+      SHAPES.map((candidate) => `it-spinner-${candidate}`),
+    )
   })
 
   test('updating shape with setProps replaces the shape class', async () => {
     const wrapper = mountSpinner({ shape: 'circle' })
-
-    expect(wrapper.classes()).toContain('it-spinner-circle')
-    expect(wrapper.classes()).not.toContain('it-spinner-square')
-
-    await wrapper.setProps({ shape: 'square' })
-    expect(wrapper.classes()).toContain('it-spinner-square')
-    expect(wrapper.classes()).not.toContain('it-spinner-circle')
-
-    await wrapper.setProps({ shape: 'circle' })
-    expect(wrapper.classes()).toContain('it-spinner-circle')
-    expect(wrapper.classes()).not.toContain('it-spinner-square')
+    await expectClassSwap(wrapper, 'shape', 'it-spinner', ['circle', 'square', 'circle'])
   })
 
   test('combines shape independently with variant and size', () => {
-    const wrapper = mountSpinner({ shape: 'square', variant: 'danger', size: 'lg' })
+    const wrapper = mountSpinner({
+      shape: 'square',
+      variant: 'danger',
+      size: 'lg',
+    })
 
     expect(wrapper.classes()).toContain('it-spinner-square')
     expect(wrapper.classes()).toContain('it-spinner-danger')
@@ -216,8 +184,16 @@ describe('ItSpinner', () => {
     expect(wrapper.emitted()).toEqual({})
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
 
-    await wrapper.setProps({ variant: 'warning', size: 'lg', label: 'Loading' })
-    await wrapper.setProps({ variant: 'neutral', size: 'sm', label: undefined })
+    await wrapper.setProps({
+      variant: 'warning',
+      size: 'lg',
+      label: 'Loading',
+    })
+    await wrapper.setProps({
+      variant: 'neutral',
+      size: 'sm',
+      label: undefined,
+    })
 
     expect(wrapper.emitted()).toEqual({})
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()

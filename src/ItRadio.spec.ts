@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 
+import { expectSlottedLabel } from '../tests/helpers'
+
 import ItRadio from './ItRadio.vue'
 
 type RadioProps = {
@@ -16,7 +18,9 @@ type RadioProps = {
 }
 
 function mountRadio(props: Omit<RadioProps, 'value'> & Partial<RadioProps>) {
-  return mount(ItRadio, { props: { name: 'group', value: 'group-a', ...props } })
+  return mount(ItRadio, {
+    props: { name: 'group', value: 'group-a', ...props },
+  })
 }
 
 describe('ItRadio', () => {
@@ -39,15 +43,27 @@ describe('ItRadio', () => {
   })
 
   test('checks the radio whose value matches the model', () => {
-    const selected = mountRadio({ name: 'plan', value: 'pro', modelValue: 'pro' })
-    const other = mountRadio({ name: 'plan', value: 'free', modelValue: 'pro' })
+    const selected = mountRadio({
+      name: 'plan',
+      value: 'pro',
+      modelValue: 'pro',
+    })
+    const other = mountRadio({
+      name: 'plan',
+      value: 'free',
+      modelValue: 'pro',
+    })
 
     expect(selected.get('input').element.checked).toBe(true)
     expect(other.get('input').element.checked).toBe(false)
   })
 
   test('emits update:modelValue with the option value when selected', async () => {
-    const wrapper = mountRadio({ name: 'plan', value: 'pro', modelValue: 'free' })
+    const wrapper = mountRadio({
+      name: 'plan',
+      value: 'pro',
+      modelValue: 'free',
+    })
 
     await wrapper.get('input').setValue(true)
 
@@ -89,11 +105,7 @@ describe('ItRadio', () => {
       },
     })
 
-    const label = wrapper.get('label')
-    expect(label.get('span strong').text()).toBe('Pro')
-    expect(label.get('span em').text()).toBe('plan')
-    expect(label.get('span').text()).toBe('Pro plan')
-    expect(label.get('span').text()).not.toBe('Fallback label')
+    expectSlottedLabel(wrapper, 'Pro', 'plan')
   })
 
   test('keeps the label prop as fallback when no default slot is provided', () => {

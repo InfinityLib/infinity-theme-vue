@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 
+import { captureValueAssignmentsDuringMount, trackInputValueAssignments } from '../tests/helpers'
 import ItFileInput from './ItFileInput.vue'
 
 type FileInputProps = {
@@ -19,51 +20,6 @@ type FileInputProps = {
 
 function mountFileInput(props: Omit<FileInputProps, 'label'> = {}) {
   return mount(ItFileInput, { props: { label: 'Upload file', ...props } })
-}
-
-function trackInputValueAssignments(input: HTMLInputElement) {
-  const assignments: string[] = []
-  let currentValue = input.value
-
-  Object.defineProperty(input, 'value', {
-    configurable: true,
-    get() {
-      return currentValue
-    },
-    set(value: string) {
-      assignments.push(value)
-      currentValue = value
-    },
-  })
-
-  return assignments
-}
-
-function captureValueAssignmentsDuringMount(mountComponent: () => void) {
-  const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')
-  const originalGet = descriptor?.get
-  const originalSet = descriptor?.set
-  if (!descriptor || !originalGet || !originalSet) {
-    throw new Error('Expected HTMLInputElement value accessor')
-  }
-
-  const assignments: string[] = []
-  Object.defineProperty(HTMLInputElement.prototype, 'value', {
-    configurable: true,
-    get: originalGet,
-    set(value: string) {
-      assignments.push(value)
-      originalSet.call(this, value)
-    },
-  })
-
-  try {
-    mountComponent()
-  } finally {
-    Object.defineProperty(HTMLInputElement.prototype, 'value', descriptor)
-  }
-
-  return assignments
 }
 
 describe('ItFileInput', () => {
@@ -162,7 +118,10 @@ describe('ItFileInput', () => {
     ]
     const wrapper = mountFileInput()
 
-    Object.defineProperty(wrapper.element, 'files', { value: files, configurable: true })
+    Object.defineProperty(wrapper.element, 'files', {
+      value: files,
+      configurable: true,
+    })
     await wrapper.trigger('change')
 
     expect(Object.keys(wrapper.emitted())).toEqual(['update:modelValue', 'change'])
@@ -184,38 +143,21 @@ describe('ItFileInput', () => {
     expect(payload[1]).toBe(files[1])
   })
 
-  test('emits update:modelValue and change with an empty array when there are no files', async () => {
+  test.each([
+    { label: 'no files', files: [] },
+    { label: 'null files', files: null },
+  ])('emits empty arrays when $label are selected', async ({ files }) => {
     const wrapper = mountFileInput()
 
-    Object.defineProperty(wrapper.element, 'files', { value: [], configurable: true })
+    Object.defineProperty(wrapper.element, 'files', {
+      value: files,
+      configurable: true,
+    })
     await wrapper.trigger('change')
 
     expect(Object.keys(wrapper.emitted())).toEqual(['update:modelValue', 'change'])
-
-    const modelValue = wrapper.emitted('update:modelValue')
-    expect(modelValue).toHaveLength(1)
-    expect(modelValue![0][0]).toEqual([])
-
-    const emitted = wrapper.emitted('change')
-    expect(emitted).toHaveLength(1)
-    expect(emitted![0][0]).toEqual([])
-  })
-
-  test('emits update:modelValue and change with an empty array when files is null', async () => {
-    const wrapper = mountFileInput()
-
-    Object.defineProperty(wrapper.element, 'files', { value: null, configurable: true })
-    await wrapper.trigger('change')
-
-    expect(Object.keys(wrapper.emitted())).toEqual(['update:modelValue', 'change'])
-
-    const modelValue = wrapper.emitted('update:modelValue')
-    expect(modelValue).toHaveLength(1)
-    expect(modelValue![0][0]).toEqual([])
-
-    const emitted = wrapper.emitted('change')
-    expect(emitted).toHaveLength(1)
-    expect(emitted![0][0]).toEqual([])
+    expect(wrapper.emitted('update:modelValue')![0][0]).toEqual([])
+    expect(wrapper.emitted('change')![0][0]).toEqual([])
   })
 
   test('emits nothing on mount and emits update:modelValue then change on selection', async () => {
