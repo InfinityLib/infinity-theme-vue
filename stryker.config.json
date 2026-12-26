@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": {
+    "configFile": "vitest.stryker.config.ts",
+    "related": false
+  },
+  "plugins": [
+    "@stryker-mutator/vitest-runner",
+    "./scripts/stryker-vue-macros.mjs"
+  ],
+  "ignorers": ["vue-macros"],
+  "mutate": [
+    "src/**/*.{ts,vue}",
+    "!src/**/*.spec.ts",
+    "!src/choice-context.ts"
+  ],
+  "coverageAnalysis": "perTest",
+  "ignoreStatic": true,
+  "reporters": ["clear-text", "progress"],
+  "thresholds": {
+    "high": 90,
+    "low": 80,
+    "break": null
+  },
+  "tempDirName": "node_modules/.stryker-tmp",
+  "ignorePatterns": ["dist", "coverage", "node_modules", ".idea", "reports"]
+}
