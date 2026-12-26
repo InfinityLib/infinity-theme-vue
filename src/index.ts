@@ -1,6 +1,7 @@
 export { default as ItButton } from './ItButton.vue'
 export { default as ItBadge } from './ItBadge.vue'
 export { default as ItAlert } from './ItAlert.vue'
+export { default as ItProgress } from './ItProgress.vue'
 export { default as ItInput } from './ItInput.vue'
 export { default as ItTextarea } from './ItTextarea.vue'
 export { default as ItSelect } from './ItSelect.vue'
